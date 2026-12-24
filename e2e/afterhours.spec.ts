@@ -166,7 +166,8 @@ test('fits a phone', async ({ page }) => {
   await btn(page, 'Got it').click()
   await boot(page)
   await page.locator('.shortcut', { hasText: 'Files' }).click()
-  expect((await page.getByRole('region', { name: 'Files' }).boundingBox())!.width).toBe(390)
+  // It opens with a little growth, so wait for the full width.
+  await expect.poll(async () => (await page.getByRole('region', { name: 'Files' }).boundingBox())!.width).toBe(390)
   await leave(page)
   await btn(page, 'Pixel Go').click()
   await expect(page.locator('.dpad')).toBeInViewport()
