@@ -12,7 +12,7 @@ function aim(e: PointerEvent<HTMLElement>): Button[] {
   return out
 }
 const buzz = () => navigator.vibrate?.(8)
-const off = { onPointerUp: (e: PointerEvent) => touch(e.pointerId, []), onPointerCancel: (e: PointerEvent) => touch(e.pointerId, []), onContextMenu: (e: React.MouseEvent) => e.preventDefault() }
+const off = { onPointerUp: (e: PointerEvent) => touch(e.pointerId, []), onPointerCancel: (e: PointerEvent) => touch(e.pointerId, []), onLostPointerCapture: (e: PointerEvent) => touch(e.pointerId, []), onContextMenu: (e: React.MouseEvent) => e.preventDefault() }
 
 export function DPad() {
   useEffect(() => releaseTouches, [])

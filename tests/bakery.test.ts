@@ -38,6 +38,20 @@ describe('Biscuit Run', () => {
     expect(explore(map)).toEqual([])
   }, 60_000)
 
+  it('stops soon after you let go, on the ground and in the air', () => {
+    const { map } = BAKES[0]
+    const start = findIn(map, 'P')[0]
+    const still = { left: false, right: false, a: false, b: false }
+    for (const jump of [false, true]) {
+      const b = runner(start.x * T + 8, (start.y + 1) * T)
+      for (let i = 0; i < 40; i++) run(map, b, { ...still, right: true, b: true, a: jump && i > 34 })
+      const from = b.x
+      for (let i = 0; i < 60; i++) run(map, b, still)
+      expect(b.vx).toBe(0)
+      expect(b.x - from).toBeLessThan(jump ? 45 : 14)
+    }
+  })
+
   it('keeps tarts, survives bad saves and plays on its own', () => {
     for (const bad of [null, 'x', {}, { level: 99 }, { level: 0, unlocked: 0, tarts: null }]) expect(() => biscuit(bad, () => {}).save()).not.toThrow()
     const g = biscuit(null, () => {})

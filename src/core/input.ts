@@ -23,7 +23,7 @@ export function listenKeys() {
     if (!e.repeat) tapped.add(b)
     e.preventDefault()
   }
-  const up = (e: KeyboardEvent) => { if (KEYS[e.code]) held.delete(KEYS[e.code]) }
+  const up = (e: KeyboardEvent) => { if (e.key === 'Meta') held.clear(); if (KEYS[e.code]) held.delete(KEYS[e.code]) } // a Mac never reports keys let go while Command is down
   const clear = () => { held.clear(); tapped.clear() }
   addEventListener('keydown', down)
   addEventListener('keyup', up)

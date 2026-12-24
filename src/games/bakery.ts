@@ -60,9 +60,9 @@ const HALF = 5
 export function run(g: Grid, b: Runner, pad: Pick<Pad, 'left' | 'right' | 'a' | 'b'>, tall = 13): { jump?: boolean; bounce?: boolean; bump?: [number, number] } {
   const out: ReturnType<typeof run> = {}
   const dir = Number(pad.right) - Number(pad.left)
-  // Speed builds and fades, so a run-up matters.
+  // Speed builds, so a run-up matters, but letting go stops you at once.
   const want = dir * (pad.b ? 2.5 : 1.6)
-  const grip = b.ground ? (dir && dir * b.vx < 0 ? 0.16 : dir ? 0.07 : 0.1) : dir ? 0.065 : 0.015
+  const grip = b.ground ? (dir && dir * b.vx < 0 ? 0.3 : dir ? 0.07 : 0.35) : dir ? 0.065 : 0.09
   b.vx += Math.max(-grip, Math.min(grip, want - b.vx))
   b.buffer = pad.a && !b.held ? 7 : Math.max(0, b.buffer - 1)
   b.held = pad.a
