@@ -42,6 +42,8 @@ describe('links', () => {
     expect(resolveAddress('http://example.com')?.mode).toBe('external')
     expect(resolveAddress('blue whales')).toEqual({ url: 'blue whales', mode: 'search' })
     expect(resolveAddress('https://www.google.com/search?q=blue+whales')).toEqual({ url: 'blue whales', mode: 'search' })
+    expect(resolveAddress('https://www.youtube.com/results?search_query=red+panda')).toEqual({ url: 'https://www.bing.com/videos/search?q=red%20panda', mode: 'embed' })
+    expect(resolveAddress('bing.com')?.mode).toBe('external')
     expect(resolveAddress('javascript:alert(1)')?.mode).toBe('search')
     expect(resolveAddress('  ')).toBeNull()
   })

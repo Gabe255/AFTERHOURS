@@ -156,6 +156,7 @@ test('movies play inside the site, and can be searched', async ({ page, context 
 })
 
 test('Wave keeps everything inside the site', async ({ page, context }) => {
+  await context.route(/www\.bing\.com/, (r) => r.fulfill({ body: `<h1>Bing ${new URL(r.request().url()).search}</h1>`, contentType: 'text/html' }))
   await context.route(/example\.com|m\.wikipedia\.org/, (r) => r.fulfill({ body: '<h1>stub</h1>', contentType: 'text/html' }))
   await context.route(/api\.duckduckgo\.com/, (r) => r.fulfill({ json: { Heading: 'Blue whale', AbstractText: 'The largest animal.', AbstractSource: 'Wikipedia', AbstractURL: 'https://en.wikipedia.org/wiki/Blue_whale' } }))
   await context.route(/en\.wikipedia\.org\/w\/api/, (r) => r.fulfill({ json: { query: { pages: { 2: { index: 2, title: 'Whale song', extract: 'Sounds.' }, 1: { index: 1, title: 'Blue whale', extract: 'Big.' } } } } }))
@@ -168,6 +169,8 @@ test('Wave keeps everything inside the site', async ({ page, context }) => {
   const bar = page.getByRole('textbox', { name: 'Address or search' })
   await bar.fill('blue whales')
   await bar.press('Enter')
+  await expect(page.frameLocator('.wave-page iframe').getByText('Bing ?q=blue%20whales')).toBeVisible()
+  await btn(page, 'Show results that open in here').click()
   // The same page from two sources is listed once, and one source failing leaves the rest.
   await expect(page.locator('.results > button')).toHaveCount(2)
   await page.getByRole('button', { name: /Whale song/ }).click()
@@ -179,6 +182,13 @@ test('Wave keeps everything inside the site', async ({ page, context }) => {
   await expect(page.getByText("github.com won't open inside other sites")).toBeVisible()
   await btn(page, 'Search for it here').click()
   await expect(page.locator('.results h3')).toHaveText('github')
+  await btn(page, 'Back to Bing').click()
+  await expect(page.frameLocator('.wave-page iframe').getByText('Bing ?q=github')).toBeVisible()
+  await bar.fill('youtube.com')
+  await bar.press('Enter')
+  await page.getByRole('textbox', { name: 'Search videos' }).fill('red pandas')
+  await page.keyboard.press('Enter')
+  await expect(page.frameLocator('.wave-page iframe').getByText('Bing ?q=red%20pandas')).toBeVisible()
   expect(opened).toBe(0)
 })
 

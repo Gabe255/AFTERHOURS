@@ -14,6 +14,7 @@ export function Wave() {
   const [cur, setCur] = useState(tabs[0].id)
   const [text, setText] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)
+  const [quick, setQuick] = useState(false)
   const tab = tabs.find((t) => t.id === cur) ?? tabs[0]
   const page = tab.trail[tab.at]
   const change = (f: (t: Tab) => Tab) => { setTabs(tabs.map((t) => (t === tab ? f(t) : t))); setText(null); setShowHistory(false) }
@@ -56,17 +57,21 @@ export function Wave() {
         {page && <a className="btn" href={page.mode === 'search' ? fullSearch(page.url) : page.url} target="_blank" rel="noopener noreferrer">Open outside</a>}
       </div>
       <div className="wave-page">
-        {tabs.map((t) => t.trail.map((d, i) => d?.mode === 'embed' && i === t.at && (
+        {tabs.map((t) => t.trail.map((d, i) => (d?.mode === 'embed' || (d?.mode === 'search' && !quick)) && i === t.at && (
           // allow-same-origin gives the site its own origin back, never ours.
-          <iframe key={`${t.id}-${i}-${t.loads}`} title={nameOf(d)} src={d.url} className={t === tab && !showHistory ? '' : 'hidden'}
+          <iframe key={`${t.id}-${i}-${t.loads}`} title={nameOf(d)} src={d.mode === 'search' ? fullSearch(d.url) : d.url} className={t === tab && !showHistory ? '' : 'hidden'}
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" allow="fullscreen; autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" />
         )))}
         {!showHistory && page?.mode === 'external' && (
-          <div className="wave-note"><h3>{nameOf(page)} won't open inside other sites</h3><p>It blocks being shown in here, and Wave can't get around that.{/youtube/.test(page.url) && ' Single videos do work: paste a video link instead.'}</p><button className="btn primary" onClick={() => go(nameOf(page).replace(/\.\w+$/, ''))}>Search for it here</button><a className="btn" href={page.url} target="_blank" rel="noopener noreferrer">Open it in a new tab</a></div>
+          <div className="wave-note"><h3>{nameOf(page)} won't open inside other sites</h3><p>It blocks being shown in here, and Wave can't get around that.</p>{/youtube/.test(page.url)
+            ? <form className="wave-search" onSubmit={(e) => { e.preventDefault(); const words = String(new FormData(e.currentTarget).get('q')).trim(); if (words) go(fullSearch(words, true)) }}><input name="q" aria-label="Search videos" placeholder="Search videos here instead" autoComplete="off" /><button className="btn primary">Search</button></form>
+            : <button className="btn primary" onClick={() => go(nameOf(page).replace(/\.\w+$/, ''))}>Search for it here</button>}<a className="btn" href={page.url} target="_blank" rel="noopener noreferrer">Open it in a new tab</a></div>
         )}
-        {!showHistory && page?.mode === 'search' && <Results key={`${page.url}-${tab.loads}`} words={page.url} open={go} />}
+        {!showHistory && quick && page?.mode === 'search' && <Results key={`${page.url}-${tab.loads}`} words={page.url} open={go} />}
         {!showHistory && !page && (
-          <div className="wave-home"><h3>Bookmarks</h3>
+          <div className="wave-home">
+            <form className="wave-search" onSubmit={(e) => { e.preventDefault(); go(String(new FormData(e.currentTarget).get('q'))) }}><input name="q" aria-label="Search the web" placeholder="Search the web with Bing" autoComplete="off" /><button className="btn primary">Search</button></form>
+            <h3>Bookmarks</h3>
             {bookmarks.length ? <div>{bookmarks.map((b) => <button key={b.url} onClick={() => go(b.url)}>{b.title}</button>)}</div> : <p className="muted">Use the star to keep pages here.</p>}
           </div>
         )}
@@ -77,6 +82,7 @@ export function Wave() {
           </div>
         )}
       </div>
+      {page?.mode === 'search' && !showHistory && <p className="wave-foot">{quick ? 'Every one of these opens in here.' : 'Bing opens the pages you pick in a new tab.'} <button className="btn" onClick={() => setQuick(!quick)}>{quick ? 'Back to Bing' : 'Show results that open in here'}</button></p>}
       {page?.mode === 'embed' && !showHistory && <p className="wave-foot">Blank page? The site may refuse to be embedded. Use Open outside. Links you follow inside a page aren't added to history.</p>}
     </div>
   )

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { fullSearch } from '../../core/embeds'
 
 interface Hit { title: string; text: string; url: string; from: string; image?: string }
 const get = async (url: string, signal: AbortSignal) => {
@@ -55,7 +54,7 @@ export function Results({ words, open }: { words: string; open: (url: string) =>
         </button>
       ))}
       <p role="status">{failed ? "Search couldn't be reached. Check your connection, then press Reload." : waiting ? 'Searching…' : hits.length ? '' : 'Nothing found. Try other words.'}</p>
-      {!waiting && <p className="muted">These come from DuckDuckGo, Wikipedia and the Internet Archive. <a href={fullSearch(words)} target="_blank" rel="noopener noreferrer">All results on DuckDuckGo</a> open in a new tab, as its own page can't be shown in here.</p>}
+      {!waiting && <p className="muted">These come from DuckDuckGo, Wikipedia and the Internet Archive.</p>}
     </div>
   )
 }

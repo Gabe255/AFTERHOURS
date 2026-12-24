@@ -41,13 +41,14 @@ export function parseEmbed(input: string): Embed | null {
 
 // Sites known to refuse being shown inside another page. Wave says so and offers a window.
 const REFUSES = [
-  'google.com', 'bing.com', 'duckduckgo.com', 'github.com', 'x.com', 'twitter.com', 'facebook.com', 'instagram.com',
+  'google.com', 'bing.com', 'duckduckgo.com', 'brave.com', 'ecosia.org', 'mojeek.com', 'github.com', 'x.com', 'twitter.com', 'facebook.com', 'instagram.com',
   'reddit.com', 'netflix.com', 'amazon.com', 'twitch.tv', 'tiktok.com', 'linkedin.com', 'chatgpt.com', 'claude.ai',
   'discord.com', 'youtube.com', 'spotify.com', 'soundcloud.com', 'apple.com', 'nytimes.com', 'stackoverflow.com',
 ]
 /** For a search, url holds the words themselves. */
 export type Destination = { url: string; mode: 'embed' | 'external' | 'search' }
-export const fullSearch = (words: string) => `https://duckduckgo.com/?q=${encodeURIComponent(words)}`
+/** Bing is the one big engine whose results pages allow being shown inside other sites. */
+export const fullSearch = (words: string, videos = false) => `https://www.bing.com/${videos ? 'videos/' : ''}search?q=${encodeURIComponent(words)}`
 
 /** Resolve what was typed in the address bar. Never returns a non-web scheme. */
 export function resolveAddress(input: string): Destination | null {
@@ -57,8 +58,11 @@ export function resolveAddress(input: string): Destination | null {
   if (!looksLikeUrl) return { url: text, mode: 'search' }
   let u: URL
   try { u = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`) } catch { return null }
-  // Searches meant for an engine that refuses to be framed are answered in Wave instead.
-  const words = /^((www|html)\.)?(google|duckduckgo|bing)\.com$/.test(u.hostname) && u.searchParams.get('q')?.trim()
+  // Bing's front page refuses to be framed; its results, and searches meant for other engines, open in Wave.
+  if (/^(www\.)?bing\.com$/.test(u.hostname) && /^\/(videos|images|news)\/search$/.test(u.pathname)) return { url: u.href, mode: 'embed' }
+  const words = /^((www|html|search)\.)?(google|duckduckgo|bing|brave)\.com$/.test(u.hostname) && u.searchParams.get('q')?.trim()
+  const videos = /(^|\.)youtube\.com$/.test(u.hostname) && u.searchParams.get('search_query')?.trim()
+  if (videos) return { url: fullSearch(videos, true), mode: 'embed' }
   if (words) return { url: words, mode: 'search' }
   const embed = parseEmbed(u.href)
   if (embed) return { url: embed.src, mode: 'embed' }
