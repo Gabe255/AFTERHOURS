@@ -41,7 +41,7 @@ export interface State {
     /** File id of the picture in the frame. */
     photo: string | null
     liveWeather: boolean
-    ambience: { rain: number; hum: number }
+    ambience: { rain: number; hum: number; fire?: number }
     welcomed: boolean
   }
   os: {
@@ -75,10 +75,10 @@ export const defaults = (): State => ({
   v: 1,
   room: {
     wall: 'sage', floor: 'honey', wood: 'teak', rug: 'ocean', bed: 'forest', curtain: 'rose', led: '#8a5cff',
-    ledOn: false, lamps: { string: true, desklamp: true, floorlamp: true, nightstand: true, lava: true }, curtainsClosed: false,
+    ledOn: false, lamps: { string: true, desklamp: true, floorlamp: true, nightstand: true, lava: true, stove: true }, curtainsClosed: false,
     time: 'live', rain: true, wallPattern: 'stripes', floorPattern: 'planks', turn: 0,
     plant: { growth: 1, at: Date.now() }, book: null, catSpot: 0, fedAt: 0, doorOpen: false, poster: 0, photo: null, liveWeather: false,
-    hidden: [...EXTRAS], place: {}, ambience: { rain: 0.5, hum: 0 }, welcomed: false,
+    hidden: [...EXTRAS], place: {}, ambience: { rain: 0.5, hum: 0, fire: 0.5 }, welcomed: false,
   },
   os: {
     dark: true, accent: '#f2b56b', wallpaper: 'horizon', volume: 0.6, brightness: 1,

@@ -18,7 +18,7 @@ export type PaletteKey = keyof typeof PALETTES
 const pick = (k: PaletteKey, name: string): Color => /^#[0-9a-f]{6}$/i.test(name) ? hex(name) : hex((PALETTES[k] as Record<string, string>)[name] ?? Object.values(PALETTES[k])[0])
 
 // Live surfaces, repainted every frame.
-export const SURF = { monitor: 1, tv: 2, windowL: 3, windowR: 4, go: 5, tower: 6, vanta: 7, fish: 8, lava: 9, photo: 10, clock: 11 } as const
+export const SURF = { monitor: 1, tv: 2, windowL: 3, windowR: 4, go: 5, tower: 6, vanta: 7, fish: 8, lava: 9, photo: 10, clock: 11, fire: 12 } as const
 export const MONITOR = { w: 46, h: 27 }
 export const TV = { w: 56, h: 32 }
 export const PHOTO = { w: 44, h: 32 }
@@ -348,6 +348,24 @@ export const ITEMS: Item[] = [
     },
   },
   {
+    id: 'stove', label: 'Wood stove', action: 'lamp:stove', w: 22, d: 18, x: 79, y: 0, optional: true,
+    build(r, { room }) {
+      const lit = room.lamps.stove !== false
+      const iron = 0x4a4460
+      for (const [x, y] of [[2, 2], [17, 2], [2, 13], [17, 13]]) r.box(x, y, 0, 3, 3, 5, 0x2e2a42)
+      r.box(1, 1, 5, 20, 15, 22, {
+        top: lighten(iron, 0.12), right: iron, back: iron,
+        left: (u, v) => (u < 2 || u > 17 || v < 3 || v > 16 ? (v === 19 && u > 6 && u < 13 ? 0xd6a45c : iron) : 0x2a2030),
+      })
+      r.box(3, 16, 11, 16, 1, 13, { left: (u, v) => (u % 5 === 0 || v === 0 || v === 12 ? 0x6a6284 : lit ? 0xff9a4a : 0x201a2c) }, lit ? { surf: SURF.fire, glow: 1, edge: false } : { edge: false })
+      r.box(0, 0, 27, 22, 17, 2, lighten(iron, 0.2))
+      // Kettle, and a stub of flue running into the wall
+      r.cone(7, 9, 29, 4, 3, 6, 0xc4605e, 0xe08a78)
+      r.box(15, 3, 29, 4, 4, 11, iron)
+      r.box(15, 0, 37, 4, 4, 4, iron)
+    },
+  },
+  {
     id: 'bowl', label: 'Cat bowl', action: 'bowl', hint: 'Fill the bowl', w: 10, d: 10, x: 62, y: 34, optional: true,
     build(r, { room }) {
       r.cone(5, 5, 0, 5, 4, 4, 0xe0708a, Date.now() - room.fedAt < 600_000 ? 0xa8683c : 0x9c3f63)
@@ -430,7 +448,7 @@ export function spot(room: RoomState, id: string, dx: number, dy: number) {
 }
 
 // The cat's favorite places, as (piece, dx, dy, height). The first is its own spot on the floor.
-const CAT_SPOTS: [string, number, number, number][] = [['', 0, 0, 0], ['bed', 52, 18, 21], ['beanbag', 11, 12, 7], ['rug', 6, 28, 1], ['bowl', -14, -3, 0]]
+const CAT_SPOTS: [string, number, number, number][] = [['', 0, 0, 0], ['bed', 52, 18, 21], ['beanbag', 11, 12, 7], ['rug', 6, 28, 1], ['bowl', -14, -3, 0], ['stove', 3, 22, 0]]
 export function catSpots(room: RoomState) { return CAT_SPOTS.flatMap(([on], i) => (!on || !room.hidden.includes(on) ? [i] : [])) }
 function catPlace(room: RoomState) {
   const [on, dx, dy] = CAT_SPOTS[room.catSpot] ?? CAT_SPOTS[0]
@@ -724,6 +742,7 @@ export function roomLights(room: RoomState): RoomLight[] {
     lamp('desklamp', 5, 8, 47, 105),
     lamp('nightstand', 12, 9, 38, 100),
     lamp('floorlamp', 10, 10, 58, 150),
+    { key: 'stove', light: at('stove', 11, 24, 15, 130), rgb: (r) => (r.lamps.stove !== false && !r.hidden.includes('stove') ? [2.3, 1.05, 0.36] : null) },
     { key: 'lava', light: at('lava', 6, 6, 40, 60), rgb: (r) => (r.lamps.lava !== false && !r.hidden.includes('lava') ? [1.1, 0.35, 0.8] : null) },
     { key: 'fish', light: at('fishtank', 18, 18, 34, 60), rgb: (r) => (r.hidden.includes('fishtank') ? null : [0.3, 0.7, 0.9]) },
     { key: 'door', light: { kind: 'point', x: N - 4, y: DOOR.y + 18, z: 44, reach: 110 }, rgb: (r) => (r.doorOpen ? [1.3, 0.9, 0.5] : null) },

@@ -7,8 +7,8 @@ export const N = 176 // floor size
 export const WALL = 112 // wall height
 export const RW = 2 * N + 16
 export const RH = WALL + N + 26
-const OX = N + 7
-const OY = WALL + 10
+export const OX = N + 7
+export const OY = WALL + 10
 
 /** Quarter turns. Moves a w*d footprint standing at (x, y) inside a W*D area, along with the area itself. */
 export function quarter(k: number, x: number, y: number, w: number, d: number, W: number, D: number): [number, number] {

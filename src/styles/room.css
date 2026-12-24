@@ -2,6 +2,7 @@
 .room-stage { position: absolute; inset: 0; animation: arrive .5s ease-out; }
 .room-stage canvas { display: block; touch-action: none; image-rendering: pixelated; }
 @keyframes arrive { from { opacity: 0; } }
+.room-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 52%, #ffb06a1f 0, #ffb06a00 42%, #1a103000 48%, #1a1030a6 100%); }
 .wordmark { position: absolute; left: 24px; top: 16px; font-size: 30px; letter-spacing: .04em; color: #fbe3c0; text-shadow: 0 3px 0 #2a2250; pointer-events: none; }
 .now-playing { position: absolute; right: 24px; top: 22px; color: #fbe3c0; text-shadow: 0 2px 0 #2a2250; }
 .room-label { position: fixed; z-index: 5; transform: translate(14px, -120%); padding: 3px 10px 5px; background: #fbe9cc; color: #2a2250; box-shadow: 0 3px 0 #2a225088; pointer-events: none; white-space: nowrap; }

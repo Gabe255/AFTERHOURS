@@ -35,7 +35,8 @@ function useReminders() {
 
 /** Music and rain are on from the start, but browsers keep sound off until the first click or key. */
 function useSound() {
-  const { ambience, rain } = store.use((s) => s.room)
+  const { ambience, rain, lamps, hidden } = store.use((s) => s.room)
+  const fire = lamps.stove !== false && !hidden.includes('stove') ? ambience.fire ?? 0.5 : 0
   const [ready, setReady] = useState(false)
   useEffect(() => {
     // On window, so a click on a play button has already chosen something by the time this runs.
@@ -53,7 +54,8 @@ function useSound() {
     if (!ready) return
     setAmbience('rain', rain ? ambience.rain : 0)
     setAmbience('hum', ambience.hum)
-  }, [ready, rain, ambience])
+    setAmbience('fire', fire)
+  }, [ready, rain, ambience, fire])
 }
 
 function useWeather() {

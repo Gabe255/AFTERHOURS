@@ -146,12 +146,12 @@ test('Wave sends sites that refuse embedding to a real tab', async ({ page, cont
   await bar.fill('github.com')
   await bar.press('Enter')
   await popup
-  await expect(page.getByText('github.com opened in a real browser tab')).toBeVisible()
+  await expect(page.getByText('github.com opened in its own window')).toBeVisible()
   await bar.fill('example.com')
   await bar.press('Enter')
   await expect(page.frameLocator('.wave-page iframe').getByText('stub')).toBeVisible()
   await page.locator('.wave').getByRole('button', { name: 'Back', exact: true }).click()
-  await expect(page.getByText('github.com opened in a real browser tab')).toBeVisible()
+  await expect(page.getByText('github.com opened in its own window')).toBeVisible()
   const search = page.waitForEvent('popup')
   await bar.fill('blue whales')
   await bar.press('Enter')
@@ -237,4 +237,30 @@ test('the weather outside sets the rain, and only a rough location is sent', asy
   await btn(page, 'Done').click()
   await expect(btn(page, 'Rain')).toHaveAttribute('aria-pressed', 'false')
   expect(asked).toContain('latitude=51.5&longitude=-0.1&')
+})
+
+test('dragging spins the room round and it stays where you leave it', async ({ page }) => {
+  const errors = await enter(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await btn(page, 'Got it').click()
+  await page.waitForTimeout(800)
+  const things = page.getByRole('combobox', { name: 'Things to do' })
+  await page.mouse.move(300, 120)
+  await page.mouse.down()
+  await page.mouse.move(900, 130, { steps: 12 })
+  await page.waitForTimeout(150)
+  await page.mouse.up()
+  await expect(things).toBeVisible()
+  await page.waitForTimeout(2200)
+  const turn = await page.evaluate(() => new Promise((ok) => {
+    const open = indexedDB.open('afterhours')
+    open.onsuccess = () => {
+      const db = open.result
+      const store = [...db.objectStoreNames].find((n) => n !== 'blobs')!
+      const all = db.transaction(store).objectStore(store).getAll()
+      all.onsuccess = () => ok(all.result[0].room.turn)
+    }
+  }))
+  expect(turn).not.toBe(0)
+  expect(errors).toEqual([])
 })

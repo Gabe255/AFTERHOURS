@@ -149,6 +149,7 @@ export function RoomDesigner() {
         </div>
         <p className="muted">Asks for your location and sends it, rounded to about 10 km, to the weather service Open-Meteo.</p>
         <label className="pattern">Rain volume <input type="range" min="0" max="1" step="0.05" value={room.ambience.rain} onChange={(e) => set((r) => void (r.ambience.rain = +e.target.value))} /></label>
+        <label className="pattern">Fire crackle <input type="range" min="0" max="1" step="0.05" value={room.ambience.fire ?? 0.5} onChange={(e) => set((r) => void (r.ambience.fire = +e.target.value))} /></label>
       </section>
     </div>
   )

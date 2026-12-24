@@ -72,8 +72,9 @@ export function sfx(name: Sfx, pitch = 1) {
 }
 
 // ---- Ambience: filtered noise loops -------------------------------------------------
-const loops: Partial<Record<'rain' | 'hum', GainNode>> = {}
-export function setAmbience(kind: 'rain' | 'hum', level: number) {
+type Ambience = 'rain' | 'hum' | 'fire'
+const loops: Partial<Record<Ambience, GainNode>> = {}
+export function setAmbience(kind: Ambience, level: number) {
   if (!level && !loops[kind]) return
   const c = audio()
   if (!loops[kind]) {
@@ -83,14 +84,16 @@ export function setAmbience(kind: 'rain' | 'hum', level: number) {
     s.buffer = noiseBuf
     s.loop = true
     f.type = kind === 'rain' ? 'bandpass' : 'lowpass'
-    f.frequency.value = kind === 'rain' ? 1900 : 110
+    f.frequency.value = { rain: 1150, hum: 110, fire: 240 }[kind]
     f.Q.value = 0.4
     g.gain.value = 0
     s.connect(f).connect(g).connect(master)
     s.start()
     loops[kind] = g
+    // Logs snapping, in little clusters
+    if (kind === 'fire') setInterval(() => { if (g.gain.value > 0.01 && Math.random() < 0.4) for (let i = Math.random() * 4; i > 0; i--) burst(g, c.currentTime + Math.random() * 0.2, 0.012 + Math.random() * 0.03, 0.5 + Math.random(), 900 + Math.random() * 2600, 'bandpass') }, 220)
   }
-  loops[kind]!.gain.setTargetAtTime(level * (kind === 'rain' ? 0.35 : 0.5), c.currentTime, 0.3)
+  loops[kind]!.gain.setTargetAtTime(level * { rain: 0.4, hum: 0.5, fire: 0.45 }[kind], c.currentTime, 0.3)
 }
 
 // ---- Built-in stations: each has its own tempo, harmony, instruments and beat -----------

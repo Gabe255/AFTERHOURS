@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { resolveAddress, type Destination } from '../../core/embeds'
 import { store } from '../../core/store'
 import { Glyph } from '../icons'
@@ -7,7 +7,12 @@ interface Tab { id: number; trail: (Destination | null)[]; at: number; loads: nu
 let nextId = 1
 const blank = (): Tab => ({ id: nextId++, trail: [null], at: 0, loads: 0 })
 const nameOf = (d: Destination | null) => (d ? new URL(d.url).hostname.replace(/^(www|en\.m)\./, '') : 'New tab')
-const visit = (url: string) => window.open(url, '_blank', 'noopener,noreferrer')
+/** Sites that refuse to be framed get a window of their own, laid over Wave's page. Phones make it a tab. */
+function visit(url: string, over: HTMLElement) {
+  const r = over.getBoundingClientRect()
+  const [left, top] = [screenX + r.left, screenY + outerHeight - innerHeight + r.top].map(Math.round)
+  window.open(url, '_blank', `noopener,noreferrer,popup,left=${left},top=${top},width=${Math.round(Math.max(420, r.width))},height=${Math.round(Math.max(420, r.height))}`)
+}
 
 export function Wave() {
   const { bookmarks, history } = store.use((s) => s.wave)
@@ -15,6 +20,7 @@ export function Wave() {
   const [cur, setCur] = useState(tabs[0].id)
   const [text, setText] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)
+  const view = useRef<HTMLDivElement>(null)
   const tab = tabs.find((t) => t.id === cur) ?? tabs[0]
   const page = tab.trail[tab.at]
   const change = (f: (t: Tab) => Tab) => { setTabs(tabs.map((t) => (t === tab ? f(t) : t))); setText(null); setShowHistory(false) }
@@ -23,7 +29,7 @@ export function Wave() {
     if (!d) return
     change((t) => ({ ...t, trail: [...t.trail.slice(0, t.at + 1), d], at: t.at + 1 }))
     store.set((s) => { s.wave.history.unshift({ url: d.url, at: Date.now() }); s.wave.history.length = Math.min(200, s.wave.history.length) })
-    if (d.mode === 'external') visit(d.url)
+    if (d.mode === 'external') visit(d.url, view.current!)
   }
   const add = () => { const t = blank(); setTabs([...tabs, t]); setCur(t.id); setText(null); setShowHistory(false) }
   const close = (id: number) => {
@@ -59,14 +65,14 @@ export function Wave() {
         <button className="btn" aria-pressed={showHistory} onClick={() => setShowHistory(!showHistory)}>History</button>
         {page && <a className="btn" href={page.url} target="_blank" rel="noopener noreferrer">Open outside</a>}
       </div>
-      <div className="wave-page">
+      <div className="wave-page" ref={view}>
         {tabs.map((t) => t.trail.map((d, i) => d?.mode === 'embed' && i === t.at && (
           // allow-same-origin gives the site its own origin back, never ours.
           <iframe key={`${t.id}-${i}-${t.loads}`} title={nameOf(d)} src={d.url} className={t === tab && !showHistory ? '' : 'hidden'}
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" allow="fullscreen; autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" />
         )))}
         {!showHistory && page?.mode === 'external' && (
-          <div className="wave-note"><h3>{nameOf(page)} opened in a real browser tab</h3><p>This site doesn't allow itself to be shown inside another page, so Wave hands it to your browser.</p><a className="btn primary" href={page.url} target="_blank" rel="noopener noreferrer">Open it again</a>{wiki && <button className="btn" onClick={() => go(wiki)}>Look it up on Wikipedia in here</button>}</div>
+          <div className="wave-note"><h3>{nameOf(page)} opened in its own window</h3><p>This site doesn't allow itself to be shown inside another page, so Wave opens the real thing on top. Close it to come back here.</p><a className="btn primary" href={page.url} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); visit(page.url, view.current!) }}>Open it again</a>{wiki && <button className="btn" onClick={() => go(wiki)}>Look it up on Wikipedia in here</button>}</div>
         )}
         {!showHistory && !page && (
           <div className="wave-home"><h3>Bookmarks</h3>
