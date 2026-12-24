@@ -12,6 +12,16 @@ const film = (id: string, title: string, about: string): Movie => ({
 
 /** Full films that studios put up free on their own verified YouTube channels, and allow on other sites. YouTube may show ads, and some countries miss some films. */
 export const NEWER = [
+  tube('1HrMID5Sm_0', 'Marlowe', '2022, detective with Liam Neeson'), tube('Doo3UivJhtc', "Henry's Crime", '2010, comedy with Keanu Reeves'), tube('GXF2zw2UOe8', 'Sugar Mountain', '2016, thriller with Jason Momoa'),
+  tube('im6Cy6Cc2Oo', 'Minotaur', '2006, monster with Tom Hardy'), tube('AdxL9r3Wx_g', 'Automata', '2014, robots'), tube('0qnLFKQxB90', 'Guardians', '2017, superheroes'),
+  tube('TB5DrpVNw5A', 'Ninja: Shadow of a Tear', '2013, martial arts'), tube('uFqyHj0qo60', 'Shark Killer', 'Action with sharks'), tube('sFor96D1PPk', 'The Blackout: Invasion Earth', '2019, alien invasion'),
+  tube('q-JSCbHAaJ8', 'Halo Legends', '2010, animated'), tube('ozwywy1eeXs', 'Jurassic Triangle', 'Lost dinosaur island'), tube('6yenmPC1jOM', 'Robert the Bruce', '2019, medieval action'),
+  tube('Bsx1SEZtM6Y', 'Proximity', '2020, alien abduction'), tube('xAYducrtUk4', 'Yoga Hosers', '2016, comedy with Johnny Depp'), tube('m_AyrIUnel0', 'Bunker: Project 12', '2016, sci-fi action'),
+  tube('_TRyCfIzejI', 'Dinocroc vs. Supergator', '2010, giant monsters'), tube('Oy5saVn-XmI', 'Atlantic Rim', '2013, giant robots'), tube('dIBe61oSoLI', 'Tomb Invader', '2018, adventure'),
+  tube('fc4fdvPH-zg', 'Gremlin', '2017, horror'), tube('RhnJ-TsMaWw', 'Stone of Destiny', '2008, heist with Charlie Cox'), tube('hfM-YbDxqKE', 'Clara', '2018, sci-fi romance'),
+  tube('i5k-EwIGZiY', 'Curvature', '2017, time travel'), tube('aMtfp9rmTS0', 'Wyvern', '2009, dragon'), tube('dZiVve_MUbc', 'Elephant White', '2011, action with Kevin Bacon'),
+  tube('6nJ8n3MIiZY', 'A Christmas Karen', '2022, holiday comedy'), tube('4z7iUWs-Ox4', 'Operation Neighborhood Watch', '2015, family adventure'), tube('36C74wcr9JI', 'eXistenZ', '1999, video game sci-fi'),
+  tube('uDEGZwk_nOI', 'Drive', '1997, martial arts'),
   tube('UsrbNtUgEaY', 'Prospect', '2018, sci-fi with Pedro Pascal'), tube('57YMa7kaZCA', 'The Contract', '2006, action with Morgan Freeman'), tube('AZj3Is6Upng', 'Halo 4: Forward Unto Dawn', '2012, sci-fi action'),
   tube('ra0vF8YSvps', 'Rendel: Dark Vengeance', '2017, superhero'), tube('B7HM7XnSx5o', 'Killing Season', '2013, action with Robert De Niro'), tube('TWMrLsmoPM8', 'The Illusionist', '2006, magic and mystery'),
   tube('1Ioc7q_26tE', 'Howl', '2015, werewolves on a train'), tube('yufwlqOVufY', 'Edge of Extinction', 'Survival sci-fi'), tube('a7Wbgp3KwdI', 'Elliot: The Littlest Reindeer', '2018, animated'),

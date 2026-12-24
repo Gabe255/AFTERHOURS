@@ -108,10 +108,10 @@ export function Movies() {
       </form>
       {words && <><h3>{words} <button className="btn" onClick={() => setWords('')}>Clear search</button></h3>
         {Array.isArray(found) && found.length ? <Posters list={found} /> : <p role="status" className="muted">{found === 'failed' ? "The movie search couldn't be reached. Try again in a moment." : found ? 'No free movie by that name. Search only covers older movies; the newer ones are listed below.' : 'Searching…'}</p>}
-        <a className="btn primary" href={tubiSearch(words)} target="_blank" rel="noopener noreferrer" onClick={pauseForSite}>Search Tubi for {words}</a></>}
+        <a className="btn primary" href={tubiSearch(words)} target="_blank" rel="noopener noreferrer" onClick={floatTubi}>Search Tubi for {words}</a></>}
       <h3>Newer movies</h3><p className="muted">Put up free by the studios on YouTube. If one says it's unavailable, it isn't shown in your country.</p><Posters list={NEWER} />
-      <h3>Big movies on Tubi</h3><p className="muted">Free with ads. Tubi doesn't let other sites play its movies, so these open on Tubi in a new tab. Its lineup changes and depends on your country.</p>
-      <div className="posters">{TUBI.map((m) => <a key={m.url} href={m.url} target="_blank" rel="noopener noreferrer" onClick={pauseForSite}><strong>{m.title}</strong><small>{m.about}</small></a>)}</div>
+      <h3>Big movies on Tubi</h3><p className="muted">Free with ads. Tubi doesn't let other sites play its movies, so these open in their own window on a computer, or a new tab on a phone. Its lineup changes and depends on your country.</p>
+      <div className="posters">{TUBI.map((m) => <a key={m.url} href={m.url} target="_blank" rel="noopener noreferrer" onClick={floatTubi}><strong>{m.title}</strong><small>{m.about}</small></a>)}</div>
       <h3>Short films</h3><Posters list={SHORTS} />
       <h3>Old classics</h3><Posters list={FILMS} />
     </section>
@@ -120,6 +120,14 @@ export function Movies() {
 
 /** Two soundtracks at once is no fun. */
 const pauseForSite = () => { if (session.get().playing) toggle() }
+/** A window over the site, where the device has windows; phones follow the link. */
+const floatTubi = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  pauseForSite()
+  if (matchMedia('(pointer: coarse)').matches || e.ctrlKey || e.metaKey || e.shiftKey) return
+  e.preventDefault()
+  const [w, h] = [Math.min(1100, screen.availWidth * 0.8), Math.min(700, screen.availHeight * 0.8)].map(Math.round)
+  open(e.currentTarget.href, '_blank', `popup,noopener,noreferrer,width=${w},height=${h},left=${Math.round(screenX + (outerWidth - w) / 2)},top=${Math.round(screenY + (outerHeight - h) / 2)}`)
+}
 
 export function VideoShelf() {
   const track = session.use((s) => s.track)

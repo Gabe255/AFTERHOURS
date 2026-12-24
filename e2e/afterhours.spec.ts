@@ -139,6 +139,7 @@ test('music keeps playing after leaving the desk', async ({ page }) => {
 test('movies play inside the site, and can be searched', async ({ page, context }) => {
   await context.route(/archive\.org\/embed|youtube-nocookie/, (r) => r.fulfill({ body: '<h1>film</h1>', contentType: 'text/html' }))
   await context.route(/services\/img|ytimg/, (r) => r.fulfill({ body: '', contentType: 'image/png' }))
+  await context.route(/tubitv/, (r) => r.fulfill({ body: 'tubi', contentType: 'text/html' }))
   await context.route(/advancedsearch/, (r) => r.fulfill({ json: { response: { docs: [{ identifier: 'charade', title: 'Charade', year: 1963 }] } } }))
   await enter(page)
   await boot(page)
@@ -150,7 +151,9 @@ test('movies play inside the site, and can be searched', async ({ page, context 
   await page.getByRole('searchbox', { name: 'Search free movies' }).fill('charade')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('link', { name: 'Search Tubi for charade' })).toHaveAttribute('href', 'https://tubitv.com/search/charade')
-  await expect(page.getByRole('link', { name: /Real Steel/ })).toHaveAttribute('target', '_blank')
+  const [tubi] = await Promise.all([context.waitForEvent('page'), page.getByRole('link', { name: /Real Steel/ }).click()])
+  await expect(tubi).toHaveURL(/tubitv\.com\/movies\/100000302/)
+  await tubi.close()
   await page.getByRole('button', { name: /Charade/ }).click()
   await expect(page.locator('.media-host iframe')).toHaveAttribute('src', 'https://archive.org/embed/charade')
   await leave(page)
@@ -162,6 +165,7 @@ test('Wave keeps everything inside the site', async ({ page, context }) => {
   await context.route(/example\.com|m\.wikipedia\.org/, (r) => r.fulfill({ body: '<h1>stub</h1>', contentType: 'text/html' }))
   await context.route(/api\.duckduckgo\.com/, (r) => r.fulfill({ json: { Heading: 'Blue whale', AbstractText: 'The largest animal.', AbstractSource: 'Wikipedia', AbstractURL: 'https://en.wikipedia.org/wiki/Blue_whale' } }))
   await context.route(/en\.wikipedia\.org\/w\/api/, (r) => r.fulfill({ json: { query: { pages: { 2: { index: 2, title: 'Whale song', extract: 'Sounds.' }, 1: { index: 1, title: 'Blue whale', extract: 'Big.' } } } } }))
+  await context.route(/tubitv/, (r) => r.fulfill({ body: 'tubi', contentType: 'text/html' }))
   await context.route(/advancedsearch/, (r) => r.abort())
   let opened = 0
   context.on('page', () => opened++)
