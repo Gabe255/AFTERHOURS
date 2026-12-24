@@ -55,7 +55,7 @@ export function Wave() {
           s.wave.bookmarks = saved ? s.wave.bookmarks.filter((b) => b.url !== page!.url) : [...s.wave.bookmarks, { title: nameOf(page), url: page!.url }]
         })}><Glyph name="star" fill={!!saved} /></button>
         <button className="btn" aria-pressed={showHistory} onClick={() => setShowHistory(!showHistory)}>History</button>
-        <button className="btn" disabled={!page} onClick={() => visit(page!.url)}>Open outside</button>
+        {page && <a className="btn" href={page.url} target="_blank" rel="noopener noreferrer">Open outside</a>}
       </div>
       <div className="wave-page">
         {tabs.map((t) => t.trail.map((d, i) => d?.mode === 'embed' && i === t.at && (
@@ -64,7 +64,7 @@ export function Wave() {
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" allow="fullscreen; autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" />
         )))}
         {!showHistory && page?.mode === 'external' && (
-          <div className="wave-note"><h3>{nameOf(page)} opened in a real browser tab</h3><p>This site doesn't allow itself to be shown inside another page, so Wave hands it to your browser.</p><button className="btn primary" onClick={() => visit(page.url)}>Open it again</button></div>
+          <div className="wave-note"><h3>{nameOf(page)} opened in a real browser tab</h3><p>This site doesn't allow itself to be shown inside another page, so Wave hands it to your browser.</p><a className="btn primary" href={page.url} target="_blank" rel="noopener noreferrer">Open it again</a></div>
         )}
         {!showHistory && !page && (
           <div className="wave-home"><h3>Bookmarks</h3>

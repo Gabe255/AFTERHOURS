@@ -53,11 +53,23 @@ function Toast() {
   )
 }
 
+/** Some hosts forbid showing other sites inside the page; say so instead of leaving a blank box. */
+function useBlockedEmbeds() {
+  useEffect(() => {
+    const on = (e: SecurityPolicyViolationEvent) => {
+      if (/^(frame|child)-src/.test(e.effectiveDirective)) notify("Other websites can't load here", 'The place hosting this copy of AFTERHOURS blocks them. Open the link outside instead.')
+    }
+    document.addEventListener('securitypolicyviolation', on)
+    return () => document.removeEventListener('securitypolicyviolation', on)
+  }, [])
+}
+
 export function App() {
   const view = session.use((s) => s.view)
   const storageOk = session.use((s) => s.storageOk)
   useReminders()
   useAmbience()
+  useBlockedEmbeds()
   return (
     <>
       {view === 'room' && <Room />}
