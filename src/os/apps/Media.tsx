@@ -3,7 +3,7 @@ import { STATIONS } from '../../core/audio'
 import { isFilm, parseEmbed, type Track } from '../../core/embeds'
 import { importFiles, pickFiles } from '../../core/files'
 import { canPause, isVisual, MediaSlot, play, playlist, skip, toggle } from '../../core/media'
-import { FILMS, findFilms, NEWER, SHORTS, type Movie } from '../../core/movies'
+import { FILMS, findFilms, NEWER, SHORTS, TUBI, tubiSearch, type Movie } from '../../core/movies'
 import { notify, session, store } from '../../core/store'
 import { Glyph } from '../icons'
 import type { AppProps } from '../registry'
@@ -107,8 +107,11 @@ export function Movies() {
         <input name="q" type="search" aria-label="Search free movies" placeholder="Search thousands of older free movies" autoComplete="off" /><button className="btn primary">Search</button>
       </form>
       {words && <><h3>{words} <button className="btn" onClick={() => setWords('')}>Clear search</button></h3>
-        {Array.isArray(found) && found.length ? <Posters list={found} /> : <p role="status" className="muted">{found === 'failed' ? "The movie search couldn't be reached. Try again in a moment." : found ? 'No free movie by that name. Search only covers older movies; the newer ones are listed below.' : 'Searching…'}</p>}</>}
+        {Array.isArray(found) && found.length ? <Posters list={found} /> : <p role="status" className="muted">{found === 'failed' ? "The movie search couldn't be reached. Try again in a moment." : found ? 'No free movie by that name. Search only covers older movies; the newer ones are listed below.' : 'Searching…'}</p>}
+        <a className="btn primary" href={tubiSearch(words)} target="_blank" rel="noopener noreferrer" onClick={pauseForSite}>Search Tubi for {words}</a></>}
       <h3>Newer movies</h3><p className="muted">Put up free by the studios on YouTube. If one says it's unavailable, it isn't shown in your country.</p><Posters list={NEWER} />
+      <h3>Big movies on Tubi</h3><p className="muted">Free with ads. Tubi doesn't let other sites play its movies, so these open on Tubi in a new tab. Its lineup changes and depends on your country.</p>
+      <div className="posters">{TUBI.map((m) => <a key={m.url} href={m.url} target="_blank" rel="noopener noreferrer" onClick={pauseForSite}><strong>{m.title}</strong><small>{m.about}</small></a>)}</div>
       <h3>Short films</h3><Posters list={SHORTS} />
       <h3>Old classics</h3><Posters list={FILMS} />
     </section>
@@ -116,7 +119,7 @@ export function Movies() {
 }
 
 /** Two soundtracks at once is no fun. */
-const pauseForYouTube = () => { if (session.get().playing) toggle() }
+const pauseForSite = () => { if (session.get().playing) toggle() }
 
 export function VideoShelf() {
   const track = session.use((s) => s.track)
@@ -127,7 +130,7 @@ export function VideoShelf() {
   return <>
     <Movies />
     <div className="video-go">
-      <a className="btn primary" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" onClick={pauseForYouTube}>Open YouTube</a>
+      <a className="btn primary" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" onClick={pauseForSite}>Open YouTube</a>
       <button className="btn" onClick={() => bring('video/*')}>Import video</button>
     </div>
     <ul className="rows">

@@ -42,7 +42,7 @@ export function parseEmbed(input: string): Embed | null {
 // Sites known to refuse being shown inside another page. Wave says so and offers a window.
 const REFUSES = [
   'google.com', 'bing.com', 'duckduckgo.com', 'brave.com', 'ecosia.org', 'mojeek.com', 'github.com', 'x.com', 'twitter.com', 'facebook.com', 'instagram.com',
-  'reddit.com', 'netflix.com', 'amazon.com', 'twitch.tv', 'tiktok.com', 'linkedin.com', 'chatgpt.com', 'claude.ai',
+  'reddit.com', 'netflix.com', 'tubitv.com', 'amazon.com', 'twitch.tv', 'tiktok.com', 'linkedin.com', 'chatgpt.com', 'claude.ai',
   'discord.com', 'youtube.com', 'spotify.com', 'soundcloud.com', 'apple.com', 'nytimes.com', 'stackoverflow.com',
 ]
 /** For a search, url holds the words themselves. */

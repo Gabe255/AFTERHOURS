@@ -149,6 +149,8 @@ test('movies play inside the site, and can be searched', async ({ page, context 
   await expect(page.locator('.media-host iframe')).toHaveAttribute('src', 'https://archive.org/embed/his_girl_friday')
   await page.getByRole('searchbox', { name: 'Search free movies' }).fill('charade')
   await page.keyboard.press('Enter')
+  await expect(page.getByRole('link', { name: 'Search Tubi for charade' })).toHaveAttribute('href', 'https://tubitv.com/search/charade')
+  await expect(page.getByRole('link', { name: /Real Steel/ })).toHaveAttribute('target', '_blank')
   await page.getByRole('button', { name: /Charade/ }).click()
   await expect(page.locator('.media-host iframe')).toHaveAttribute('src', 'https://archive.org/embed/charade')
   await leave(page)

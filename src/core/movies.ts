@@ -21,6 +21,17 @@ export const NEWER = [
   tube('73X2Dru7cWU', "We've Forgotten More Than We Ever Knew", 'After the end of the world'), tube('bopJV_Xk_Ls', "A Birder's Guide to Everything", '2013, comedy'), tube('pR2HPLfxh9c', 'Grizzly Rage', '2007, angry bear'),
   tube('ltlbPX20tr0', 'A Little Trip to Heaven', '2005, mystery'), tube('xiLnAGs7yj8', 'Fong Sai Yuk', '1993, kung fu with Jet Li'), tube('cm2FbJE2wsQ', 'The Lawnmower Man', '1992, sci-fi with Pierce Brosnan'),
 ]
+/** On Tubi, which is free and legal but refuses to be shown inside another site, so these are links.
+ *  shortcut: Tubi swaps films monthly, so refresh this list when links go stale. */
+export const TUBI = [
+  ['100000302/real-steel', 'Real Steel', 'Robot boxing'], ['100057705/john-wick-chapter-4', 'John Wick: Chapter 4', 'Action'], ['100069380/transformers-rise-of-the-beasts', 'Transformers: Rise of the Beasts', 'Action'],
+  ['100025912/kong-skull-island', 'Kong: Skull Island', 'Giant monsters'], ['100069046/the-martian', 'The Martian', 'Sci-fi'], ['100069042/alita-battle-angel', 'Alita: Battle Angel', 'Sci-fi action'],
+  ['100002907/the-secret-life-of-pets', 'The Secret Life of Pets', 'Animated'], ['100062280/bee-movie', 'Bee Movie', 'Animated'], ['667315/coraline', 'Coraline', 'Spooky animated'],
+  ['656638/the-maze-runner', 'The Maze Runner', 'Sci-fi'], ['609721/the-karate-kid', 'The Karate Kid', 'Martial arts'], ['694398/central-intelligence', 'Central Intelligence', 'Comedy'],
+  ['578912/i-robot', 'I, Robot', 'Sci-fi'], ['672282/jumanji', 'Jumanji', 'Adventure'], ['633088/jingle-all-the-way', 'Jingle All the Way', 'Christmas comedy'],
+  ['100002888/2012', '2012', 'Disaster'],
+].map(([path, title, about]) => ({ title, about, url: `https://tubitv.com/movies/${path}` }))
+export const tubiSearch = (words: string) => `https://tubitv.com/search/${encodeURIComponent(words)}`
 /** Blender's open films, from its own channels. */
 export const SHORTS = [
   tube('_cMxraX_5RE', 'Sprite Fright', 'Spooky comedy'), tube('u9lj-c29dxI', 'Wing It!', 'Cartoon chaos'), tube('aqz-KE-bpKQ', 'Big Buck Bunny', 'Cartoon'),
