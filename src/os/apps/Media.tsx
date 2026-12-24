@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { STATIONS } from '../../core/audio'
-import { parseEmbed, type Track } from '../../core/embeds'
+import { isFilm, parseEmbed, type Track } from '../../core/embeds'
 import { importFiles, pickFiles } from '../../core/files'
 import { canPause, isVisual, MediaSlot, play, playlist, skip, toggle } from '../../core/media'
+import { FILMS, findFilms, SHORTS, type Movie } from '../../core/movies'
 import { notify, session, store } from '../../core/store'
 import { Glyph } from '../icons'
 import type { AppProps } from '../registry'
@@ -62,8 +63,8 @@ export function Music({ front }: AppProps) {
   const library = store.use((s) => s.library)
   store.use((s) => s.files)
   const songs = playlist('audio')
-  const links = library.filter((t) => t.kind === 'embed' && t.provider !== 'YouTube')
-  const embed = track?.kind === 'embed' && track.provider !== 'YouTube' ? track : null
+  const links = library.filter((t) => t.kind === 'embed' && !isFilm(t))
+  const embed = track?.kind === 'embed' && !isFilm(track) ? track : null
   return (
     <div className="media">
       <Transport />
@@ -74,9 +75,42 @@ export function Music({ front }: AppProps) {
         {songs.length ? <ul className="rows">{songs.map((t) => <Row key={t.id} t={t} now={track?.id === t.id} />)}</ul> : <p className="muted">Songs you import stay on this device.</p>}</section>
       <section><h3>From the web</h3>
         <p className="muted">Paste a share link from Spotify, Apple Music or SoundCloud. It plays in their official player, which may offer previews unless you are signed in there.</p>
-        <AddLink accept={(t) => t.kind === 'embed' && t.provider !== 'YouTube'} placeholder="https://open.spotify.com/album/..." />
+        <AddLink accept={(t) => t.kind === 'embed' && !isFilm(t)} placeholder="https://open.spotify.com/album/..." />
         <ul className="rows">{links.map((t) => <Row key={t.id} t={t} now={track?.id === t.id} onRemove={() => forget(t.id)} />)}</ul></section>
     </div>
+  )
+}
+
+function Posters({ list }: { list: Movie[] }) {
+  const track = session.use((s) => s.track)
+  return (
+    <div className="posters">{list.map((m) => (
+      <button key={m.track.id} aria-pressed={track?.id === m.track.id} onClick={(e) => { play(m.track); e.currentTarget.closest('.media, .vanta-video')?.querySelector('.screen')?.scrollIntoView({ block: 'nearest' }) }}>
+        <img src={m.poster} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} /><strong>{m.title}</strong><small>{m.about}</small>
+      </button>
+    ))}</div>
+  )
+}
+
+export function Movies() {
+  const [words, setWords] = useState('')
+  const [found, setFound] = useState<Movie[] | 'failed' | null>(null)
+  useEffect(() => {
+    if (!words) return
+    const stop = new AbortController()
+    findFilms(words, stop.signal).then(setFound, () => { if (!stop.signal.aborted) setFound('failed') })
+    return () => stop.abort()
+  }, [words])
+  return (
+    <section className="movies">
+      <form className="add-link" onSubmit={(e) => { e.preventDefault(); const w = String(new FormData(e.currentTarget).get('q')).trim(); if (w !== words) setFound(null); setWords(w) }}>
+        <input name="q" type="search" aria-label="Search free movies" placeholder="Search thousands of free movies" autoComplete="off" /><button className="btn primary">Search</button>
+      </form>
+      {words && <><h3>{words} <button className="btn" onClick={() => setWords('')}>Clear search</button></h3>
+        {Array.isArray(found) && found.length ? <Posters list={found} /> : <p role="status" className="muted">{found === 'failed' ? "The movie search couldn't be reached. Try again in a moment." : found ? 'No free movie by that name. New releases are never free here; try an older title.' : 'Searching…'}</p>}</>}
+      <h3>Full movies</h3><Posters list={FILMS} />
+      <h3>Short films</h3><Posters list={SHORTS} />
+    </section>
   )
 }
 
@@ -88,8 +122,9 @@ export function VideoShelf() {
   const library = store.use((s) => s.library)
   store.use((s) => s.files)
   const clips = playlist('video')
-  const links = library.filter((t) => t.kind === 'embed' && t.provider === 'YouTube')
+  const links = library.filter(isFilm)
   return <>
+    <Movies />
     <div className="video-go">
       <a className="btn primary" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" onClick={pauseForYouTube}>Open YouTube</a>
       <button className="btn" onClick={() => bring('video/*')}>Import video</button>
@@ -103,10 +138,10 @@ export function VideoShelf() {
 
 export function Video({ front }: AppProps) {
   const track = session.use((s) => s.track)
-  const on = isVisual(track) && !(track?.kind === 'embed' && track.provider !== 'YouTube')
+  const on = isVisual(track) && (track?.kind !== 'embed' || isFilm(track))
   return (
     <div className="media">
-      <div className="screen">{on ? <MediaSlot active={front} /> : <p>Import a video to watch it here and on the bedroom TV. YouTube opens in its own tab, because it doesn't let other sites show it.</p>}</div>
+      {on && <div className="screen"><MediaSlot active={front} /></div>}
       <VideoShelf />
     </div>
   )

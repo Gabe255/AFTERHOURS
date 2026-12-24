@@ -73,7 +73,7 @@ export function Vanta() {
       </>}
       {tab === 'Video' && (
         <section className="vanta-video">
-          <div className="screen">{isVisual(track) ? <MediaSlot /> : <p>Pick a video to watch it here. It keeps playing on the TV when you go back to the room.</p>}</div>
+          <div className="screen">{isVisual(track) ? <MediaSlot /> : <p>Pick a movie to watch it here. It keeps playing on the TV when you go back to the room.</p>}</div>
           <div><VideoShelf /></div>
         </section>
       )}

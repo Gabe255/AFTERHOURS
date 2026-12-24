@@ -30,6 +30,7 @@ npm run e2e       # drives the built app in a browser (first: npx playwright ins
 
 - **Accounts:** Spotify, Apple Music and SoundCloud play share links in their official players. YouTube opens in its own tab, and a single video's link plays inside Wave. Signing in to browse your own playlists is not included, because each service needs developer credentials.
 - **TV picture:** your own video files play on the bedroom TV. For YouTube the TV shows moving color, since browsers do not let a page read another site's pixels.
+- **Movies:** the Video app and VANTA play public-domain films from the Internet Archive, with search, and Blender's open short films from YouTube, all in the official embedded players. Current films on paid services are not available.
 - **Wave:** searches show results inside Wave, from DuckDuckGo instant answers, Wikipedia and the Internet Archive. Many big sites refuse to be shown inside another page; Wave says so and never opens a tab by itself. It cannot see links you follow inside a page.
 - **Weather:** matching the rain outside is off until you turn it on in Decorate. It sends your location, rounded to about 10 km, to [Open-Meteo](https://open-meteo.com), whose free service is for non-commercial use.
 - **Sound:** browsers keep a page silent until the first click or key press. Music starts then.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { sfx, type Sfx } from '../core/audio'
+import { isFilm } from '../core/embeds'
 import { isVisual, skip, toggle, videoElement } from '../core/media'
 import { notify, session, store, type State, type TimeMode } from '../core/store'
 import { getBlob } from '../core/db'
@@ -234,7 +235,7 @@ class RoomPainter {
       g.drawImage(v, (TV.w - v.videoWidth * k) / 2, (TV.h - v.videoHeight * k) / 2, v.videoWidth * k, v.videoHeight * k)
       return true
     }
-    if (track?.kind === 'embed' && track.provider === 'YouTube') {
+    if (isFilm(track)) {
       // The provider's pixels are off limits to the page, so the set shows moving colour instead.
       for (let y = 0; y < TV.h; y += 4) for (let x = 0; x < TV.w; x += 4) {
         const k = Math.sin(x * 0.12 + t * (playing ? 0.8 : 0)) + Math.sin(y * 0.2 - t * (playing ? 0.6 : 0))

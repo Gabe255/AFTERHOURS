@@ -42,3 +42,5 @@
 @media (max-height: 480px) { .go-home > div { grid-auto-columns: 62%; padding: 8px 14px; } .go-home header { padding-block: 4px; } .go-home > div button { padding: 6px; } .go-home > div button span { display: none; } }
 .game.bricks .game-help { top: 52%; bottom: auto; }
 @media (pointer: coarse) and (orientation: portrait) { .game .game-help { top: 84px; bottom: auto; } }
+.vanta-video { align-items: start; } .vanta-video > div:last-child { background: #15122ee6; padding: 16px; border-radius: 6px; } .vanta .movies .add-link input { flex: 1; }
+@media (min-width: 761px) { .vanta-video .screen { position: sticky; top: 16px; } }

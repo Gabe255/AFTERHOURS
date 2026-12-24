@@ -1,10 +1,12 @@
-export type Provider = 'YouTube' | 'Spotify' | 'Apple Music' | 'SoundCloud'
+export type Provider = 'YouTube' | 'Spotify' | 'Apple Music' | 'SoundCloud' | 'Internet Archive'
 export type Track =
   | { id: string; kind: 'station'; title: string }
   | { id: string; kind: 'file'; title: string; media: 'audio' | 'video' }
   | { id: string; kind: 'embed'; title: string; provider: Provider; src: string; height: number }
 
 type Embed = Extract<Track, { kind: 'embed' }>
+/** Players that show a picture, as opposed to a music widget. */
+export const isFilm = (t: Track | null) => t?.kind === 'embed' && (t.provider === 'YouTube' || t.provider === 'Internet Archive')
 
 /** Turn a share link into the provider's official embed, or null if it isn't one we support. */
 export function parseEmbed(input: string): Embed | null {
