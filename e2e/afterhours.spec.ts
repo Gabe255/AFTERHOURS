@@ -155,7 +155,7 @@ test('Wave sends sites that refuse embedding to a real tab', async ({ page, cont
   const search = page.waitForEvent('popup')
   await bar.fill('blue whales')
   await bar.press('Enter')
-  expect((await search).url()).toContain('google.com/search?q=blue%20whales')
+  await (await search).waitForURL(/google\.com\/search\?q=blue%20whales/)
   await btn(page, 'Look it up on Wikipedia in here').click()
   await expect(page.locator('.wave-page iframe')).toHaveAttribute('src', /wikipedia.*blue%20whales/)
 })
@@ -204,10 +204,10 @@ test('furniture can be dragged in the room, turned, added and themed', async ({ 
   const before = await plan.getAttribute('transform')
   // Where the cushion stands in the picture, at whatever whole-number scale it is drawn
   const box = (await page.locator('.room canvas').boundingBox())!
-  const scale = Math.max(1, Math.floor(Math.min(1280 / (RW - 8), 650 / RH)))
+  const scale = Math.max(1, Math.floor(Math.min(1280 / (RW - 8), 730 / RH)))
   const at = (x: number, y: number): [number, number] => {
     const [px, py] = project(x, y, 0)
-    return [box.x + (((Math.ceil(1280 / scale) - RW) >> 1) + px) * scale, box.y + (Math.floor((Math.ceil(720 / scale) - RH) * 0.46) + py) * scale]
+    return [box.x + (((Math.ceil(1280 / scale) - RW) >> 1) + px) * scale, box.y + (Math.floor((Math.ceil(800 / scale) - RH) * 0.46) + py) * scale]
   }
   await page.mouse.move(...at(106, 150))
   await page.mouse.down()
