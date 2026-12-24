@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { parseEmbed, resolveAddress } from '../src/core/embeds'
 import { createNode, destroyNodes, freeName, isTrashed, pathOf, restoreNode, trashNode } from '../src/core/files'
-import { defaults, hydrate, store } from '../src/core/store'
+import { defaults, EXTRAS, hydrate, store } from '../src/core/store'
 import { daylight, roomHour } from '../src/core/time'
 import { collapse, deal, matches, S, shift } from '../src/games/blocks'
 import { blockshift } from '../src/games/blockshift'
 import { skybound } from '../src/games/skybound'
 import { press, START } from '../src/os/apps/calc'
 import { zoneAt, zoneRect } from '../src/os/wm'
-import { N, project, RH, RW } from '../src/room/render'
-import { buildRoom, clampPlace, ITEMS, overlaps, placeOf } from '../src/room/scene'
+import { isWet } from '../src/core/weather'
+import { floorAt, N, project, RH, RW } from '../src/room/render'
+import { buildRoom, clampPlace, FIXTURES, freePlace, ITEMS, overlaps, placeOf, sizeOf } from '../src/room/scene'
 
 beforeEach(() => store.replace(defaults()))
 
@@ -39,7 +40,7 @@ describe('links', () => {
     expect(resolveAddress('example.com')).toEqual({ url: 'https://example.com/', mode: 'embed' })
     expect(resolveAddress('github.com/x')?.mode).toBe('external')
     expect(resolveAddress('http://example.com')?.mode).toBe('external')
-    expect(resolveAddress('blue whales')?.url).toContain('search=blue%20whales')
+    expect(resolveAddress('blue whales')?.url).toContain('google.com/search?q=blue%20whales')
     expect(resolveAddress('javascript:alert(1)')?.url).toMatch(/^https:\/\//)
     expect(resolveAddress('  ')).toBeNull()
   })
@@ -123,16 +124,57 @@ describe('game saves', () => {
 })
 
 describe('room', () => {
-  it('fits on its canvas and every device can be clicked', () => {
-    const { room } = store.get()
-    expect(project(N - 1, N - 1, -9)[1]).toBeLessThan(RH)
-    expect(project(N - 1, 0, 0)[0]).toBeLessThan(RW)
-    const ids = buildRoom(room).id
-    for (const [i, item] of ITEMS.entries()) if (item.action) expect(ids.filter((v) => v === i + 1).length, item.label).toBeGreaterThan(40)
+  it('fits on its canvas, and everything can be clicked from some side', () => {
+    const room = structuredClone(store.get().room)
+    for (const i of ITEMS.filter((x) => x.extra)) {
+      const p = freePlace(room, i, placeOf(room, i))
+      expect(p, i.label).not.toBeNull()
+      room.hidden = room.hidden.filter((h) => h !== i.id)
+      room.place[i.id] = p!
+    }
+    const most: Record<number, number> = {}
+    for (let turn = 0; turn < 4; turn++) {
+      expect(project(N - 1, N - 1, -9, turn)[1]).toBeLessThan(RH)
+      expect(project(N - 1, 0, 0, turn)[0]).toBeLessThan(RW)
+      const seen: Record<number, number> = {}
+      for (const v of buildRoom({ ...room, turn }).id) seen[v] = (seen[v] ?? 0) + 1
+      for (const k in seen) most[k] = Math.max(most[k] ?? 0, seen[k])
+    }
+    ITEMS.forEach((item, i) => { if (item.action) expect(most[i + 1] ?? 0, item.label).toBeGreaterThan(40) })
+    for (const id in FIXTURES) expect(most[+id] ?? 0, id).toBeGreaterThan(40)
+  }, 20_000)
+  it('finds the floor under the pointer from every side', () => {
+    for (let turn = 0; turn < 4; turn++) for (const [x, y] of [[10, 20], [150, 40], [90, 160]]) {
+      const [a, b] = floorAt(...project(x, y, 0, turn), turn)
+      expect(Math.hypot(a - x, b - y)).toBeLessThan(2.5)
+    }
+  })
+  it('keeps the lamp on the desk when the desk is turned', () => {
+    const room = structuredClone(store.get().room)
+    const [desk, lamp] = ['desk', 'desklamp'].map((id) => ITEMS.find((i) => i.id === id)!)
+    for (let rot = 0; rot < 4; rot++) {
+      room.place.desk = { x: 60, y: 60, rot }
+      const [p, size] = [placeOf(room, lamp), sizeOf(desk, rot)]
+      expect(p.x >= 60 && p.y >= 60 && p.x + lamp.w <= 60 + size.w && p.y + lamp.d <= 60 + size.d).toBe(true)
+    }
+  })
+  it('adds the new furniture to the catalog of an old save, not the room', () => {
+    const old = structuredClone(defaults()) as { room: Record<string, unknown> }
+    delete old.room.turn
+    old.room.hidden = ['cat']
+    old.room.ambience = { rain: 0, hum: 0 }
+    const { room } = hydrate(old)
+    expect(room.hidden).toEqual(['cat', ...EXTRAS])
+    expect(room.ambience.rain).toBe(0.5)
+    expect(hydrate({ ...defaults(), room: { ...defaults().room, hidden: [] } }).room.hidden).toEqual([])
+  })
+  it('knows wet weather', () => {
+    expect([0, 3, 45].some(isWet)).toBe(false)
+    expect([51, 65, 75, 95].every(isWet)).toBe(true)
   })
   it('starts without overlapping furniture and keeps pieces inside', () => {
     const { room } = store.get()
-    for (const i of ITEMS) {
+    for (const i of ITEMS.filter((x) => !x.extra)) {
       expect(overlaps(room, i, placeOf(room, i)), i.label).toBe(false)
       const p = clampPlace(i, 999, -999)
       expect(p.x + i.w).toBeLessThanOrEqual(N)

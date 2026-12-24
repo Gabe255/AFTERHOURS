@@ -30,12 +30,18 @@ export const canPause = (t: Track | null) => !!t && (t.kind !== 'embed' || t.pro
 
 export function play(track: Track) {
   if (track.kind === 'station') audio() // unlock sound while we still have the click
+  if (track.kind === 'station' && store.get().station !== track.id) store.set((s) => void (s.station = track.id))
   session.set((s) => { s.track = track; s.playing = true })
 }
-export const stopMedia = () => session.set((s) => { s.track = null; s.playing = false })
+/** The room is never silent unless you pause it: the last station you picked is what comes on. */
+export function playUsual() {
+  const s = STATIONS.find((x) => x.id === store.get().station) ?? STATIONS[0]
+  play({ id: s.id, kind: 'station', title: s.title })
+}
+export const stopMedia = playUsual
 export const toggle = () => {
   const t = session.get().track
-  if (!t) play({ id: STATIONS[0].id, kind: 'station', title: STATIONS[0].title })
+  if (!t) playUsual()
   else if (canPause(t)) session.set((s) => void (s.playing = !s.playing))
 }
 

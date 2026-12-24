@@ -59,6 +59,9 @@ const SFX = {
   vanta: [[65, 131, 1.4, 0], [262, 262, 0.9, 0.7], [392, 392, 1, 0.8]],
   go: [[988, 988, 0.08, 0], [1319, 1319, 0.3, 0.09]],
   strum: [[165, 165, 1.4, 0], [247, 247, 1.4, 0.04], [330, 330, 1.4, 0.08], [415, 415, 1.4, 0.12], [494, 494, 1.4, 0.16]],
+  water: [[900, 500, 0.08, 0], [1200, 700, 0.08, 0.09], [800, 420, 0.1, 0.19], [1100, 600, 0.09, 0.3]],
+  soft: [[180, 90, 0.16, 0]], page: [[1900, 900, 0.05, 0], [1300, 700, 0.06, 0.05]], ouch: [[700, 1100, 0.07, 0], [1100, 500, 0.12, 0.07]],
+  door: [[110, 150, 0.35, 0], [90, 70, 0.12, 0.35]], turn: [[300, 380, 0.09, 0]],
   purr: [[520, 760, 0.16, 0], [760, 480, 0.25, 0.15]],
 } as const
 export type Sfx = keyof typeof SFX
@@ -90,11 +93,60 @@ export function setAmbience(kind: 'rain' | 'hum', level: number) {
   loops[kind]!.gain.setTargetAtTime(level * (kind === 'rain' ? 0.35 : 0.5), c.currentTime, 0.3)
 }
 
-// ---- Built-in stations: small generative lo-fi loops --------------------------------
-export const STATIONS = [
-  { id: 'late-bus', title: 'Late Bus Home', bpm: 74, chords: [[0, 3, 7, 10], [5, 8, 12, 15], [-2, 2, 5, 9], [3, 7, 10, 14]], root: 48 },
-  { id: 'rain-check', title: 'Rain Check', bpm: 66, chords: [[0, 4, 7, 11], [-3, 0, 4, 7], [2, 5, 9, 12], [-5, -1, 2, 5]], root: 50 },
-  { id: 'soft-reset', title: 'Soft Reset', bpm: 82, chords: [[0, 3, 7, 14], [-4, 0, 3, 7], [-2, 2, 5, 12], [-5, -2, 2, 7]], root: 45 },
+// ---- Built-in stations: each has its own tempo, harmony, instruments and beat -----------
+const hz = (n: number) => 440 * 2 ** ((n - 69) / 12)
+interface Station {
+  id: string; title: string; about: string; bpm: number
+  /** Sixteenth steps in a bar; 12 makes a waltz. */
+  bar: number
+  tone: number
+  play: (out: AudioNode, at: number, s: number, bar: number, step: number) => void
+}
+const kick = (o: AudioNode, at: number, v = 0.32) => tone(o, 120, at, 0.2, v, 'sine', 42)
+const snare = (o: AudioNode, at: number, v = 0.1) => burst(o, at, 0.15, v, 1700, 'bandpass')
+const hat = (o: AudioNode, at: number, v = 0.035) => burst(o, at, 0.04, v, 7000, 'highpass')
+const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)]
+
+export const STATIONS: Station[] = [
+  { id: 'late-bus', title: 'Late Bus Home', about: 'Dusty lo-fi keys', bpm: 74, bar: 16, tone: 2400, play(o, at, s, bar, step) {
+    const c = [[0, 3, 7, 10], [5, 8, 12, 15], [-2, 2, 5, 9], [3, 7, 10, 14]][bar % 4]
+    if (s % 2) return
+    if (s === 0 || s === 10) { c.forEach((n, k) => tone(o, hz(60 + n), at + k * 0.012, s ? 1 : 2.4, 0.055, 'triangle')); kick(o, at) }
+    if (s === 0 || s === 10) tone(o, hz(36 + c[0]), at, 0.5, 0.16, 'sine')
+    if (s === 4 || s === 12) snare(o, at)
+    hat(o, at + (s % 4 ? step * 0.3 : 0))
+    if (Math.random() < 0.22) tone(o, hz(72 + pick(c)), at, 0.7, 0.05, 'sine')
+  } },
+  { id: 'rain-check', title: 'Rain Check', about: 'Slow, warm and no drums', bpm: 50, bar: 16, tone: 1400, play(o, at, s, bar) {
+    const c = [[0, 7, 11, 16], [-4, 3, 8, 12], [-7, 5, 9, 12], [-5, 2, 7, 11]][Math.floor(bar / 2) % 4]
+    if (s === 0 && bar % 2 === 0) c.forEach((n) => { tone(o, hz(50 + n), at, 9, 0.05, 'sawtooth'); tone(o, hz(50.08 + n), at, 9, 0.04, 'triangle') })
+    if (s % 4 === 0 && Math.random() < 0.55) tone(o, hz(74 + pick(c)), at, 3.5, 0.06, 'sine')
+  } },
+  { id: 'soft-reset', title: 'Soft Reset', about: 'Bouncy handheld chiptune', bpm: 126, bar: 16, tone: 5200, play(o, at, s, bar, step) {
+    const c = [[0, 4, 7, 12], [7, 11, 14, 19], [9, 12, 16, 21], [5, 9, 12, 17]][bar % 4]
+    tone(o, hz(60 + c[[0, 2, 1, 3][s % 4]]), at, step * 0.8, 0.022, 'square')
+    if (s % 4 === 0) tone(o, hz(36 + c[0] + (s % 8 ? 12 : 0)), at, step * 3, 0.09, 'triangle')
+    const tune = [[12, -1, 16, 19, -1, 16, 14, -1], [14, -1, 11, 14, -1, 19, 14, -1], [16, -1, 12, 16, -1, 21, 19, 16], [17, 16, 14, 12, -1, 9, 12, -1]][bar % 4][s / 2]
+    if (s % 2 === 0 && tune > 0 && bar % 8 > 1) tone(o, hz(60 + tune), at, step * 1.8, 0.04, 'square')
+    if (s % 8 === 0) kick(o, at, 0.2)
+    if (s % 8 === 4) burst(o, at, 0.07, 0.05, 3200, 'highpass')
+  } },
+  { id: 'night-drive', title: 'Empty Motorway', about: 'Driving synths after midnight', bpm: 100, bar: 16, tone: 3000, play(o, at, s, bar, step) {
+    const c = [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]][Math.floor(bar / 2) % 4]
+    if (s % 2 === 0) tone(o, hz(33 + c[0] + (s % 8 === 6 ? 12 : 0)), at, step * 1.7, 0.075, 'sawtooth')
+    if (s === 0) c.forEach((n) => tone(o, hz(57 + n), at, step * 15, 0.024, 'sawtooth'))
+    if (s % 4 === 0) kick(o, at, 0.34)
+    if (s % 8 === 4) { snare(o, at, 0.18); burst(o, at, 0.4, 0.03, 2600, 'bandpass') }
+    if (s % 4 === 2) hat(o, at, 0.04)
+    if (bar % 4 > 1 && s % 3 === 0) tone(o, hz(69 + c[(s / 3) % 3]), at, 0.5, 0.032, 'square')
+  } },
+  { id: 'paper-moon', title: 'Paper Lantern Waltz', about: 'A music box in three', bpm: 92, bar: 12, tone: 4200, play(o, at, s, bar) {
+    const c = [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]][bar % 4]
+    const bell = (n: number, v: number) => { tone(o, hz(n), at, 1.6, v, 'sine'); tone(o, hz(n) * 3.01, at, 0.4, v * 0.25, 'sine') }
+    if (s === 0) tone(o, hz(41 + c[0]), at, 1.1, 0.13, 'triangle')
+    if (s === 4 || s === 8) c.forEach((n) => tone(o, hz(65 + n), at, 0.45, 0.028, 'triangle'))
+    if (s % 2 === 0 && (s === 0 || Math.random() < 0.45)) bell(77 + pick(c), 0.07)
+  } },
 ]
 
 let stop: (() => void) | undefined
@@ -107,26 +159,15 @@ export function playStation(id: string | null) {
   const out = c.createGain()
   const lp = c.createBiquadFilter()
   lp.type = 'lowpass'
-  lp.frequency.value = 2400
+  lp.frequency.value = st.tone
   out.gain.value = 0.9
   out.connect(lp).connect(master)
-  const hz = (n: number) => 440 * 2 ** ((n - 69) / 12)
   const step = 60 / st.bpm / 4
   let i = 0
   let next = c.currentTime + 0.1
   const tick = () => {
     // Look 1.5s ahead: hidden tabs only get one timer tick a second.
-    for (; next < c.currentTime + 1.5; next += step, i++) {
-      const s = i % 16
-      const at = next + (s % 2 ? step * 0.18 : 0)
-      const chord = st.chords[Math.floor(i / 16) % st.chords.length]
-      if (s === 0 || s === 10) chord.forEach((n, k) => tone(out, hz(st.root + 12 + n), at + k * 0.012, s ? 1 : 2.4, 0.055, 'triangle'))
-      if (s === 0 || s === 7 || s === 10) tone(out, hz(st.root - 12 + chord[0]), at, 0.5, 0.16, 'sine')
-      if (s === 0 || s === 10) tone(out, 120, at, 0.2, 0.32, 'sine', 42)
-      if (s === 4 || s === 12) burst(out, at, 0.14, 0.09, 1700, 'bandpass')
-      if (s % 2 === 0) burst(out, at, 0.04, 0.035, 7000, 'highpass')
-      if (s % 2 === 0 && Math.random() < 0.22) tone(out, hz(st.root + 24 + chord[Math.floor(Math.random() * 4)]), at, 0.7, 0.05, 'sine')
-    }
+    for (; next < c.currentTime + 1.5; next += step, i++) st.play(out, next, i % st.bar, Math.floor(i / st.bar), step)
   }
   tick()
   const t = setInterval(tick, 200)

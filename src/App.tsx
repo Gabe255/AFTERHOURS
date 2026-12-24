@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { setAmbience, sfx } from './core/audio'
-import { MediaHost } from './core/media'
+import { MediaHost, playUsual } from './core/media'
 import { notify, session, store } from './core/store'
 import { clockText, dateKey } from './core/time'
+import { matchWeather } from './core/weather'
 import { PixelGo } from './consoles/PixelGo'
 import { Vanta } from './consoles/Vanta'
 import { Horizon } from './os/Horizon'
@@ -32,15 +33,42 @@ function useReminders() {
   }, [])
 }
 
-/** Browsers keep sound off until the first click, so saved ambience waits for one. */
-function useAmbience() {
-  const { rain, hum } = store.use((s) => s.room.ambience)
+/** Music and rain are on from the start, but browsers keep sound off until the first click or key. */
+function useSound() {
+  const { ambience, rain } = store.use((s) => s.room)
+  const [ready, setReady] = useState(false)
   useEffect(() => {
-    const apply = () => { setAmbience('rain', rain); setAmbience('hum', hum) }
-    if (navigator.userActivation?.hasBeenActive ?? true) return apply()
-    addEventListener('pointerdown', apply, { once: true })
-    return () => removeEventListener('pointerdown', apply)
-  }, [rain, hum])
+    // On window, so a click on a play button has already chosen something by the time this runs.
+    const start = () => {
+      removeEventListener('click', start)
+      removeEventListener('keydown', start)
+      setReady(true)
+      if (!session.get().track) playUsual()
+    }
+    addEventListener('click', start)
+    addEventListener('keydown', start)
+    return () => { removeEventListener('click', start); removeEventListener('keydown', start) }
+  }, [])
+  useEffect(() => {
+    if (!ready) return
+    setAmbience('rain', rain ? ambience.rain : 0)
+    setAmbience('hum', ambience.hum)
+  }, [ready, rain, ambience])
+}
+
+function useWeather() {
+  const on = store.use((s) => s.room.liveWeather)
+  useEffect(() => {
+    if (!on) return
+    let told = false
+    const go = () => matchWeather().then(() => { told = false }, () => {
+      if (!told) notify("Couldn't check your weather", 'AFTERHOURS needs your location and a connection for that. It will try again in 15 minutes.')
+      told = true
+    })
+    void go()
+    const t = setInterval(go, 900_000)
+    return () => clearInterval(t)
+  }, [on])
 }
 
 function Toast() {
@@ -68,7 +96,8 @@ export function App() {
   const view = session.use((s) => s.view)
   const storageOk = session.use((s) => s.storageOk)
   useReminders()
-  useAmbience()
+  useSound()
+  useWeather()
   useBlockedEmbeds()
   return (
     <>

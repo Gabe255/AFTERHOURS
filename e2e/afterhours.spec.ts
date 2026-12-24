@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { project, RH, RW } from '../src/room/render'
 
 const btn = (p: Page, name: string | RegExp) => p.getByRole('button', { name, exact: true })
 async function enter(p: Page) {
@@ -136,7 +137,7 @@ test('music keeps playing after leaving the desk', async ({ page }) => {
 })
 
 test('Wave sends sites that refuse embedding to a real tab', async ({ page, context }) => {
-  await context.route(/github\.com|example\.com/, (r) => r.fulfill({ body: '<h1>stub</h1>', contentType: 'text/html' }))
+  await context.route(/github\.com|example\.com|google\.com|wikipedia\.org/, (r) => r.fulfill({ body: '<h1>stub</h1>', contentType: 'text/html' }))
   await enter(page)
   await boot(page)
   await launch(page, 'wave')
@@ -151,6 +152,12 @@ test('Wave sends sites that refuse embedding to a real tab', async ({ page, cont
   await expect(page.frameLocator('.wave-page iframe').getByText('stub')).toBeVisible()
   await page.locator('.wave').getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByText('github.com opened in a real browser tab')).toBeVisible()
+  const search = page.waitForEvent('popup')
+  await bar.fill('blue whales')
+  await bar.press('Enter')
+  expect((await search).url()).toContain('google.com/search?q=blue%20whales')
+  await btn(page, 'Look it up on Wikipedia in here').click()
+  await expect(page.locator('.wave-page iframe')).toHaveAttribute('src', /wikipedia.*blue%20whales/)
 })
 
 test('fits a phone', async ({ page }) => {
@@ -164,4 +171,70 @@ test('fits a phone', async ({ page }) => {
   await btn(page, 'Pixel Go').click()
   await expect(page.locator('.dpad')).toBeInViewport()
   expect(errors).toEqual([])
+})
+
+test('the room turns, answers back and remembers', async ({ page }) => {
+  const errors = await enter(page)
+  await btn(page, 'Got it').click()
+  await expect(page.getByText('♪ Late Bus Home')).toBeVisible() // music starts by itself
+  const things = page.getByRole('combobox', { name: 'Things to do' })
+  await things.selectOption({ label: 'Water the plant' })
+  await expect(page.getByText('It grew a little.')).toBeVisible()
+  await things.selectOption({ label: 'Take out a book' })
+  await btn(page, 'Next page').click()
+  await expect(page.getByText('2 of 4')).toBeVisible()
+  await btn(page, 'Put it back').click()
+  await btn(page, 'Turn right').click()
+  await page.keyboard.press('e')
+  await things.selectOption({ label: 'Open the door' })
+  await page.waitForTimeout(600)
+  await page.reload()
+  await things.selectOption({ label: 'Close the door' })
+  await page.keyboard.press('Shift') // sound waits for a first key or click
+  await btn(page, 'Next station').click()
+  await expect(page.getByText('♪ Rain Check')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('furniture can be dragged in the room, turned, added and themed', async ({ page }) => {
+  await enter(page)
+  await btn(page, 'Decorate').click()
+  await page.waitForTimeout(1200)
+  const plan = page.getByRole('button', { name: 'Move Floor cushion' })
+  const before = await plan.getAttribute('transform')
+  // Where the cushion stands in the picture, at whatever whole-number scale it is drawn
+  const box = (await page.locator('.room canvas').boundingBox())!
+  const scale = Math.max(1, Math.floor(Math.min(1280 / (RW - 8), 650 / RH)))
+  const at = (x: number, y: number): [number, number] => {
+    const [px, py] = project(x, y, 0)
+    return [box.x + (((Math.ceil(1280 / scale) - RW) >> 1) + px) * scale, box.y + (Math.floor((Math.ceil(720 / scale) - RH) * 0.46) + py) * scale]
+  }
+  await page.mouse.move(...at(106, 150))
+  await page.mouse.down()
+  await page.mouse.move(...at(112, 152), { steps: 4 })
+  await page.mouse.move(...at(114, 154), { steps: 4 })
+  await page.mouse.up()
+  await expect(page.locator('.chosen')).toContainText('Floor cushion')
+  expect(await plan.getAttribute('transform')).not.toBe(before)
+  await page.getByRole('button', { name: /^Fish tank/ }).click()
+  await expect(page.locator('.chosen')).toContainText('Fish tank')
+  await btn(page, 'Turn').click()
+  await btn(page, 'Seaside').click()
+  await expect(btn(page, 'ash')).toHaveAttribute('aria-pressed', 'true')
+  await btn(page, 'Put away').click()
+  await expect(page.locator('.chosen')).toHaveCount(0)
+})
+
+test('the weather outside sets the rain, and only a rough location is sent', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 51.50735, longitude: -0.12776 })
+  let asked = ''
+  await page.route('https://api.open-meteo.com/**', (r) => { asked = r.request().url(); return r.fulfill({ json: { current: { weather_code: 0 } } }) })
+  await enter(page)
+  await expect(btn(page, 'Rain')).toHaveAttribute('aria-pressed', 'true')
+  await btn(page, 'Decorate').click()
+  await page.getByRole('checkbox', { name: /Rain when it rains/ }).check()
+  await btn(page, 'Done').click()
+  await expect(btn(page, 'Rain')).toHaveAttribute('aria-pressed', 'false')
+  expect(asked).toContain('latitude=51.5&longitude=-0.1&')
 })

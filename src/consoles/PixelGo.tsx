@@ -29,7 +29,7 @@ export function PixelGo() {
       <button className="go-back" onClick={toRoom}>Put it down</button>
       <div className="go">
         <div className="go-side left"><DPad /><PadButton b="start" label="Menu" className="small" /></div>
-        <div className="go-screen">
+        <div className="go-glass"><div className="go-screen">
           {boot ? <div className="go-boot" role="status" aria-label="Starting Pixel Go"><i /><p>Pixel Go</p></div>
             : playing ? <GameView game={playing} device="Pixel Go" active pads={false} exit={() => setPlaying(null)} />
             : <div className="go-home" ref={ref}>
@@ -40,8 +40,8 @@ export function PixelGo() {
                   </button>
                 ))}</div>
               </div>}
-        </div>
-        <div className="go-side right"><div className="go-ab"><PadButton b="b" label="B" /><PadButton b="a" label="A" /></div></div>
+        </div><p className="go-name"><i className={boot ? '' : 'on'} />PIXEL GO</p></div>
+        <div className="go-side right"><div className="go-ab"><PadButton b="b" label="B" /><PadButton b="a" label="A" /></div><div className="go-grille" aria-hidden="true" /></div>
       </div>
     </div>
   )

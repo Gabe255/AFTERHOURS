@@ -241,7 +241,7 @@ function Taskbar({ panel, setPanel, onMenu }: { panel: string; setPanel: (p: str
           <span>{clockText(now)}<br /><small>{now.toLocaleDateString([], { month: 'short', day: 'numeric' })}</small></span>
           <Glyph name="bell" fill={count > 0} />
         </button>
-        <button aria-label="Back to the room" title="Back to the room" onClick={leaveDesk}><Glyph name="door" size={18} /></button>
+        <button className="leave" aria-label="Back to the room" title="Back to the room" onClick={leaveDesk}><Glyph name="door" size={18} /> Exit</button>
       </div>
     </div>
   )

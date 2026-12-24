@@ -51,7 +51,7 @@ export function resolveAddress(input: string): Destination | null {
   if (!text) return null
   const looksLikeUrl = /^https?:\/\//i.test(text) || (/^[^\s/]+\.[a-z]{2,}([/:?#]|$)/i.test(text) && !/\s/.test(text))
   if (!looksLikeUrl)
-    return { url: `https://en.m.wikipedia.org/w/index.php?search=${encodeURIComponent(text)}`, mode: 'embed' }
+    return { url: `https://www.google.com/search?q=${encodeURIComponent(text)}`, mode: 'external' }
   let u: URL
   try { u = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`) } catch { return null }
   const embed = parseEmbed(u.href)

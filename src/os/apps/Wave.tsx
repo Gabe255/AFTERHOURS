@@ -32,6 +32,8 @@ export function Wave() {
     setTabs(next)
     if (id === tab.id) setCur(next[Math.max(0, tabs.indexOf(tab) - 1)].id)
   }
+  const query = page && new URL(page.url).hostname === 'www.google.com' ? new URL(page.url).searchParams.get('q') : null
+  const wiki = query && `https://en.m.wikipedia.org/w/index.php?search=${encodeURIComponent(query)}`
   const saved = page && bookmarks.some((b) => b.url === page.url)
   return (
     <div className="wave">
@@ -49,7 +51,7 @@ export function Wave() {
         <button aria-label="Forward" disabled={tab.at === tab.trail.length - 1} onClick={() => change((t) => ({ ...t, at: t.at + 1 }))}><Glyph name="fwd" /></button>
         <button aria-label="Reload" disabled={!page} onClick={() => change((t) => ({ ...t, loads: t.loads + 1 }))}><Glyph name="reload" /></button>
         <form onSubmit={(e) => { e.preventDefault(); go(text ?? page?.url ?? '') }}>
-          <input aria-label="Address or search" placeholder="Search Wikipedia or type an address" value={text ?? page?.url ?? ''} onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value)} spellCheck={false} autoCapitalize="off" />
+          <input aria-label="Address or search" placeholder="Search Google or type an address" value={text ?? page?.url ?? ''} onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value)} spellCheck={false} autoCapitalize="off" />
         </form>
         <button aria-label={saved ? 'Remove bookmark' : 'Bookmark this page'} aria-pressed={!!saved} disabled={!page} onClick={() => store.set((s) => {
           s.wave.bookmarks = saved ? s.wave.bookmarks.filter((b) => b.url !== page!.url) : [...s.wave.bookmarks, { title: nameOf(page), url: page!.url }]
@@ -64,7 +66,7 @@ export function Wave() {
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" allow="fullscreen; autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" />
         )))}
         {!showHistory && page?.mode === 'external' && (
-          <div className="wave-note"><h3>{nameOf(page)} opened in a real browser tab</h3><p>This site doesn't allow itself to be shown inside another page, so Wave hands it to your browser.</p><a className="btn primary" href={page.url} target="_blank" rel="noopener noreferrer">Open it again</a></div>
+          <div className="wave-note"><h3>{nameOf(page)} opened in a real browser tab</h3><p>This site doesn't allow itself to be shown inside another page, so Wave hands it to your browser.</p><a className="btn primary" href={page.url} target="_blank" rel="noopener noreferrer">Open it again</a>{wiki && <button className="btn" onClick={() => go(wiki)}>Look it up on Wikipedia in here</button>}</div>
         )}
         {!showHistory && !page && (
           <div className="wave-home"><h3>Bookmarks</h3>

@@ -29,8 +29,18 @@ export interface State {
     wall: string; floor: string; wood: string; rug: string; bed: string; curtain: string; led: string
     ledOn: boolean; lamps: Record<string, boolean>; curtainsClosed: boolean
     time: TimeMode; rain: boolean
+    wallPattern: string; floorPattern: string
     hidden: string[]
-    place: Record<string, { x: number; y: number }>
+    place: Record<string, { x: number; y: number; rot?: number }>
+    /** Camera position, in quarter turns. */
+    turn: number
+    plant: { growth: number; at: number }
+    book: string | null
+    catSpot: number; fedAt: number
+    doorOpen: boolean; poster: number
+    /** File id of the picture in the frame. */
+    photo: string | null
+    liveWeather: boolean
     ambience: { rain: number; hum: number }
     welcomed: boolean
   }
@@ -44,6 +54,8 @@ export interface State {
   timerEnd: number | null
   wave: { bookmarks: { title: string; url: string }[]; history: { url: string; at: number }[] }
   library: Track[]
+  /** The station that starts by itself when you come in. */
+  station: string
   games: {
     saves: Partial<Record<GameId, unknown>>
     recent: { id: GameId; at: number; device: string }[]
@@ -56,12 +68,17 @@ export const OPTIONAL_APPS: AppId[] = [
   'wave', 'calculator', 'notes', 'calendar', 'clock', 'music', 'video', 'library', 'designer', 'skybound', 'blockshift',
 ]
 
+/** Furniture that starts in the catalog instead of the room. */
+export const EXTRAS = ['fishtank', 'lava', 'teddy', 'cactus', 'fridge']
+
 export const defaults = (): State => ({
   v: 1,
   room: {
     wall: 'sage', floor: 'honey', wood: 'teak', rug: 'ocean', bed: 'forest', curtain: 'rose', led: '#8a5cff',
-    ledOn: false, lamps: { string: true, desklamp: true, floorlamp: true, nightstand: true }, curtainsClosed: false,
-    time: 'live', rain: true, hidden: [], place: {}, ambience: { rain: 0, hum: 0 }, welcomed: false,
+    ledOn: false, lamps: { string: true, desklamp: true, floorlamp: true, nightstand: true, lava: true }, curtainsClosed: false,
+    time: 'live', rain: true, wallPattern: 'stripes', floorPattern: 'planks', turn: 0,
+    plant: { growth: 1, at: Date.now() }, book: null, catSpot: 0, fedAt: 0, doorOpen: false, poster: 0, photo: null, liveWeather: false,
+    hidden: [...EXTRAS], place: {}, ambience: { rain: 0.5, hum: 0 }, welcomed: false,
   },
   os: {
     dark: true, accent: '#f2b56b', wallpaper: 'horizon', volume: 0.6, brightness: 1,
@@ -71,7 +88,7 @@ export const defaults = (): State => ({
   },
   files: [{
     id: 'welcome', name: 'Read me first.txt', parent: 'desktop', kind: 'text', at: Date.now(), size: 0,
-    text: 'Welcome to your room.\n\nEverything here is saved in this browser: notes, files, game progress and how you decorate.\n\nTo get up from the desk, use the door button at the right end of the taskbar.',
+    text: 'Welcome to your room.\n\nEverything here is saved in this browser: notes, files, game progress and how you decorate.\n\nTo get up from the desk, press Exit at the right end of the taskbar.',
   }],
   events: [],
   timerEnd: null,
@@ -84,6 +101,7 @@ export const defaults = (): State => ({
     history: [],
   },
   library: [],
+  station: 'late-bus',
   games: { saves: {}, recent: [], sound: true },
 })
 
@@ -91,6 +109,10 @@ export const defaults = (): State => ({
 export function hydrate(raw: unknown): State {
   const base = defaults()
   if (!raw || typeof raw !== 'object' || (raw as State).v !== 1) return base
+  // Saves from before the room could turn: keep the new furniture out, and switch the rain sound on.
+  const old = (raw as State).room as State['room'] | undefined
+  if (old && old.turn === undefined && Array.isArray(old.hidden))
+    raw = { ...raw, room: { ...old, hidden: [...old.hidden, ...EXTRAS], ambience: { ...old.ambience, rain: 0.5 } } }
   const out = base as unknown as Record<string, unknown>
   for (const [k, def] of Object.entries(base)) {
     const got = (raw as Record<string, unknown>)[k]
@@ -124,6 +146,8 @@ export const session = createStore({
   storageOk: true,
   vantaOn: false,
   goOn: false,
+  /** Furniture selected while decorating. */
+  picked: null as string | null,
 })
 
 export function notify(title: string, body = '') {

@@ -1,27 +1,34 @@
 import type { State } from '../core/store'
-import { hex, lighten, mix, N, Raster, rnd, RW, WALL, type Color, type Light, type Mat, type Rect } from './render'
+import { hex, lighten, mix, N, quarter, Raster, rnd, rotateVec, RW, WALL, type Color, type Light, type Mat, type Rect } from './render'
 
 type RoomState = State['room']
 
 export const PALETTES = {
-  wall: { plum: '#6a5688', midnight: '#414a7e', sage: '#93bda4', clay: '#a06a6c', fog: '#8f8aa6' },
-  floor: { walnut: '#8a5a4c', honey: '#c4854a', slate: '#5e5f7c', cherry: '#8c4650' },
-  wood: { oak: '#b07a4e', ebony: '#54425a', birch: '#cfae86', teak: '#9c5638' },
-  rug: { dusk: '#7b4f8e', ocean: '#3d6a94', moss: '#5b7d5a', ember: '#b4584e' },
-  bed: { indigo: '#4c55a0', rose: '#b8607f', forest: '#5f9080', cream: '#c9b8a8' },
-  curtain: { rose: '#a8485c', navy: '#3e4684', gold: '#c4934e', lilac: '#8f7bb8' },
+  wall: { plum: '#6a5688', midnight: '#414a7e', sage: '#93bda4', clay: '#a06a6c', fog: '#8f8aa6', sakura: '#d9a0ac', sand: '#cbb48c', ink: '#3c3a5c' },
+  floor: { walnut: '#8a5a4c', honey: '#c4854a', slate: '#5e5f7c', cherry: '#8c4650', ash: '#b8a48e', moss: '#5f7358' },
+  wood: { oak: '#b07a4e', ebony: '#54425a', birch: '#cfae86', snow: '#d8d4e0', pine: '#5c7a68', teak: '#9c5638' },
+  rug: { dusk: '#7b4f8e', ocean: '#3d6a94', moss: '#5b7d5a', ember: '#b4584e', blossom: '#cf8aa0', gold: '#c99a4c' },
+  bed: { indigo: '#4c55a0', rose: '#b8607f', forest: '#5f9080', cream: '#c9b8a8', plum: '#7a4a84', sun: '#d19a4a' },
+  curtain: { rose: '#a8485c', navy: '#3e4684', gold: '#c4934e', lilac: '#8f7bb8', sage: '#7a9a80', white: '#d8d2e0' },
 } as const
+export const WALL_PATTERNS = { stripes: 'Stripes', plain: 'Plain', stars: 'Stars', checks: 'Checks', bricks: 'Bricks', dots: 'Dots' } as const
+export const FLOOR_PATTERNS = { planks: 'Planks', tiles: 'Tiles', carpet: 'Carpet', herringbone: 'Parquet' } as const
 export type PaletteKey = keyof typeof PALETTES
-const pick = (k: PaletteKey, name: string): Color => hex((PALETTES[k] as Record<string, string>)[name] ?? Object.values(PALETTES[k])[0])
+/** A named color, or any #rrggbb the person mixed themselves. */
+const pick = (k: PaletteKey, name: string): Color => /^#[0-9a-f]{6}$/i.test(name) ? hex(name) : hex((PALETTES[k] as Record<string, string>)[name] ?? Object.values(PALETTES[k])[0])
 
 // Live surfaces, repainted every frame.
-export const SURF = { monitor: 1, tv: 2, windowL: 3, windowR: 4, go: 5, tower: 6, vanta: 7 } as const
+export const SURF = { monitor: 1, tv: 2, windowL: 3, windowR: 4, go: 5, tower: 6, vanta: 7, fish: 8, lava: 9, photo: 10, clock: 11 } as const
 export const MONITOR = { w: 46, h: 27 }
 export const TV = { w: 56, h: 32 }
+export const PHOTO = { w: 44, h: 32 }
+export const FISH = { w: 32, h: 18 }
 export const WIN_L: Rect = { u0: 92, u1: 148, z0: 44, z1: 96 }
 export const WIN_R: Rect = { u0: 86, u1: 128, z0: 50, z1: 94 }
 
-export type Action = 'computer' | 'vanta' | 'go' | 'curtains' | 'sleep' | 'guitar' | 'cat' | 'radio' | `lamp:${string}`
+export type Action =
+  | 'computer' | 'vanta' | 'go' | 'curtains' | 'sleep' | 'guitar' | 'cat' | 'radio' | 'plant' | 'books' | 'chair' | 'cushion' | 'rug'
+  | 'fish' | 'teddy' | 'cactus' | 'fridge' | 'bowl' | 'door' | 'clock' | 'photo' | 'poster' | `lamp:${string}`
 export interface Item {
   id: string
   label: string
@@ -31,12 +38,16 @@ export interface Item {
   d: number
   x: number
   y: number
-  /** Which wall it stays against; it slides along that wall. */
-  wall?: 'left' | 'right'
+  /** Hangs flat on the wall, so it can only slide along it. */
+  hung?: boolean
+  /** Part of another piece: goes where that goes. x and y are then relative to it. */
+  on?: string
   /** Can be taken out of the room. */
   optional?: boolean
   /** Lies flat, so other things may stand on it. */
   flat?: boolean
+  /** Not in the room until someone adds it. */
+  extra?: boolean
   build: (r: Raster, c: Ctx) => void
 }
 interface Ctx { wood: Color; rug: Color; bed: Color; curtain: Color; led: Color; room: RoomState }
@@ -75,7 +86,7 @@ export const ITEMS: Item[] = [
     },
   },
   {
-    id: 'rug', label: 'Rug', w: 78, d: 74, x: 82, y: 66, flat: true, optional: true,
+    id: 'rug', label: 'Rug', action: 'rug', hint: 'Change the rug', w: 78, d: 74, x: 82, y: 66, flat: true, optional: true,
     build(r, { rug }) {
       r.box(0, 0, 0, 78, 74, 1, {
         top(u, v) {
@@ -92,12 +103,13 @@ export const ITEMS: Item[] = [
     },
   },
   {
-    id: 'shelf', label: 'Bookshelf', w: 34, d: 15, x: 20, y: 0, wall: 'right',
+    id: 'shelf', label: 'Bookshelf', action: 'books', hint: 'Take out a book', w: 34, d: 15, x: 20, y: 0,
     build(r, { wood }) {
       const h = 92
       const spines = [0xc9768f, 0x8fa8e0, 0xf2b56b, 0x7fae9a, 0x8a63b0, 0xd9d3e8, 0xb4584e, 0x4c55a0]
       r.box(0, 0, 0, 34, 14, h, {
         ...wooden(wood),
+        back: grain(lighten(wood, -0.2)),
         left(u, v) {
           const row = Math.floor(v / 18)
           const y = v % 18
@@ -125,11 +137,12 @@ export const ITEMS: Item[] = [
     },
   },
   {
-    id: 'tv', label: 'TV and VANTA', action: 'vanta', hint: 'Play on the TV', w: 22, d: 66, x: 0, y: 17, wall: 'left',
+    id: 'tv', label: 'TV and VANTA', action: 'vanta', hint: 'Play on the TV', w: 22, d: 66, x: 0, y: 17,
     build(r, { wood }) {
       r.box(2, 0, 0, 19, 66, 3, lighten(wood, -0.5))
       r.box(1, 0, 3, 21, 66, 15, {
         ...wooden(wood),
+        side: grain(lighten(wood, -0.2)),
         right(u, v) {
           if (v < 2 || v > 12 || u < 2 || u > 63) return grain(wood)(u, v)
           if (u % 22 < 2) return wood
@@ -149,12 +162,13 @@ export const ITEMS: Item[] = [
     },
   },
   {
-    id: 'desk', label: 'Computer desk', action: 'computer', hint: 'Use the computer', w: 72, d: 34, x: 102, y: 0, wall: 'right',
+    id: 'desk', label: 'Computer desk', action: 'computer', hint: 'Use the computer', w: 72, d: 34, x: 102, y: 0,
     build(r, { wood }) {
       const top = wooden(wood)
       for (const [x, y] of [[1, 2], [1, 29], [68, 2], [68, 29]]) r.box(x, y, 0, 3, 3, 30, lighten(wood, -0.25))
       r.box(48, 4, 8, 22, 27, 22, {
         ...top,
+        back: grain(lighten(wood, -0.2)),
         left: (u, v) => (v % 11 === 10 ? lighten(wood, -0.5) : Math.abs(u - 11) < 3 && v % 11 === 4 ? 0xf2c46b : grain(lighten(wood, -0.08))(u, v)),
       })
       r.box(0, 0, 30, 72, 34, 3, top)
@@ -176,14 +190,14 @@ export const ITEMS: Item[] = [
     },
   },
   {
-    id: 'tower', label: 'Computer tower', action: 'computer', hint: 'Use the computer', w: 13, d: 24, x: 118, y: 5, wall: 'right',
+    id: 'tower', label: 'Computer tower', action: 'computer', hint: 'Use the computer', w: 13, d: 24, x: 16, y: 5, on: 'desk',
     build(r) {
       r.box(0, 0, 0, 13, 24, 27, { top: 0x3a3660, left: 0x292645, right: 0x211f3a })
       r.box(2, 23, 5, 9, 1, 19, { left: (u, v) => (Math.hypot(u - 4, (v % 9) - 4) < 4 ? 0xffffff : 0x1a182c) }, { surf: SURF.tower, glow: 1, edge: false })
     },
   },
   {
-    id: 'desklamp', label: 'Desk lamp', action: 'lamp:desklamp', w: 10, d: 10, x: 105, y: 4, wall: 'right', optional: true,
+    id: 'desklamp', label: 'Desk lamp', action: 'lamp:desklamp', w: 10, d: 10, x: 3, y: 4, on: 'desk', optional: true,
     build(r, { room }) {
       r.cone(4, 5, 33, 4, 4, 1, 0x3c3860)
       r.cone(4, 5, 34, 1, 1, 14, 0x8d86a8)
@@ -191,7 +205,7 @@ export const ITEMS: Item[] = [
     },
   },
   {
-    id: 'bed', label: 'Bed', action: 'sleep', hint: 'Sleep until morning or evening', w: 84, d: 52, x: 0, y: 94, wall: 'left',
+    id: 'bed', label: 'Bed', action: 'sleep', hint: 'Sleep until morning or evening', w: 84, d: 52, x: 0, y: 94,
     build(r, { wood, bed }) {
       r.box(0, 0, 0, 4, 52, 36, { ...wooden(wood), right: (u, v) => (v > 3 && v < 20 && u > 3 && u < 48 ? lighten(wood, (u % 9 === 0 ? -0.35 : 0.05)) : wood) })
       r.box(4, 0, 4, 79, 52, 7, wooden(wood))
@@ -213,9 +227,9 @@ export const ITEMS: Item[] = [
     },
   },
   {
-    id: 'nightstand', label: 'Bedside lamp', action: 'lamp:nightstand', w: 20, d: 18, x: 0, y: 150, wall: 'left', optional: true,
+    id: 'nightstand', label: 'Bedside lamp', action: 'lamp:nightstand', w: 20, d: 18, x: 0, y: 150, optional: true,
     build(r, { wood, room }) {
-      r.box(1, 0, 0, 18, 18, 22, { ...wooden(wood), right: (u, v) => (v === 10 || v === 0 ? lighten(wood, -0.45) : Math.abs(u - 9) < 2 && v % 10 === 5 ? 0xf2c46b : grain(lighten(wood, -0.1))(u, v)) })
+      r.box(1, 0, 0, 18, 18, 22, { ...wooden(wood), side: grain(lighten(wood, -0.2)), right: (u, v) => (v === 10 || v === 0 ? lighten(wood, -0.45) : Math.abs(u - 9) < 2 && v % 10 === 5 ? 0xf2c46b : grain(lighten(wood, -0.1))(u, v)) })
       r.cone(9, 9, 22, 3, 2, 6, 0x8fa8e0)
       lampShade(r, 9, 9, 28, 1.5, room.lamps.nightstand)
     },
@@ -229,17 +243,17 @@ export const ITEMS: Item[] = [
       r.box(5, 8, 15, 24, 13, 2, {
         top(u, v) {
           if ((u === 0 || u === 23) && (v === 0 || v === 12)) return -1
-          if (u < 6) return (u === 3 && v > 3 && v < 9) || (v === 6 && u > 0) ? 0x3a3358 : 0xf08a8f
-          if (u > 17) return (u === 20 && v === 4) || (u === 21 && v === 7) ? 0xfff0c4 : 0x7fc0c4
-          return 0x2a2744
-        }, left: 0xb8646e, right: 0x568f98,
+          if (u < 6) return (u === 3 && v > 3 && v < 9) || (v === 6 && u > 0 && u < 6) ? 0x2a2744 : 0xf0e2c8
+          if (u > 17) return (u === 20 && v === 7) || (u === 21 && v === 4) ? 0xe0708a : 0xf0e2c8
+          return v < 1 || v > 11 ? 0xf0e2c8 : 0x2a2744
+        }, left: 0xc4a888, right: 0xb09478,
       }, { edge: false })
       r.box(12, 10, 16, 10, 9, 1, { top: 0xffffff }, { surf: SURF.go, glow: 1, edge: false })
       r.cone(29, 4, 15, 2.5, 2.5, 5, 0x8fa8e0, 0x5a3a34, { cast: false })
     },
   },
   {
-    id: 'chair', label: 'Desk chair', w: 24, d: 24, x: 128, y: 40, optional: true,
+    id: 'chair', label: 'Desk chair', action: 'chair', hint: 'Give it a spin', w: 24, d: 24, x: 128, y: 40, optional: true,
     build(r, { curtain }) {
       const c = lighten(curtain, -0.12)
       for (const [x, y] of [[4, 11], [19, 11], [11, 4], [11, 19]]) r.box(x, y, 1, 3, 3, 2, 0x2c2946, { cast: false })
@@ -251,7 +265,7 @@ export const ITEMS: Item[] = [
     },
   },
   {
-    id: 'beanbag', label: 'Floor cushion', w: 40, d: 40, x: 86, y: 130, optional: true,
+    id: 'beanbag', label: 'Floor cushion', action: 'cushion', hint: 'Fluff the cushion', w: 40, d: 40, x: 86, y: 130, optional: true,
     build(r) {
       const c = 0x7c3f5e
       r.cone(20, 20, 0, 19, 20, 5, 0x3f2a48, c, { cast: false })
@@ -265,7 +279,7 @@ export const ITEMS: Item[] = [
           return d > 17.5 ? 0x5a3050 : a < 0.5 / (d / 7) * 0.35 ? 0x5a3050 : d < 9 ? 0x94506e : c
         },
       }, { edge: false, cast: false })
-      r.casters.push([r.ox + 6, r.oy + 6, 0, r.ox + 34, r.oy + 34, 6])
+      r.shadow(6, 6, 28, 28, 6)
     },
   },
   {
@@ -277,19 +291,28 @@ export const ITEMS: Item[] = [
     },
   },
   {
-    id: 'plant', label: 'Potted plant', w: 18, d: 18, x: 138, y: 146, optional: true,
-    build(r) {
-      r.cone(9, 9, 0, 6, 8, 12, 0xc97a5c, 0x4a3038)
-      r.casters.push([r.ox + 4, r.oy + 4, 0, r.ox + 14, r.oy + 14, 12])
-      r.cone(9, 9, 12, 1, 1, 16, 0x5a6a4a)
-      for (const [x, y, z, s, c] of [[3, 8, 24, 7, 0x3f7a5c], [15, 7, 26, 7, 0x4a8a64], [9, 15, 23, 7, 0x4f9068], [8, 5, 32, 7, 0x3f7a5c], [12, 12, 34, 6, 0x64a878]]) leaf(r, x, y, z, s, c)
+    id: 'plant', label: 'Potted plant', action: 'plant', hint: 'Water the plant', w: 18, d: 18, x: 138, y: 146, optional: true,
+    build(r, { room }) {
+      const { growth } = room.plant
+      const dry = isDry(room)
+      r.cone(9, 9, 0, 6, 8, 12, 0xc97a5c, dry ? 0x8a6a58 : 0x4a3038)
+      r.shadow(4, 4, 10, 10, 12)
+      const up = 10 + growth * 3
+      r.cone(9, 9, 12, 1, 1, up, 0x5a6a4a)
+      const g = dry ? [0x8a8a50, 0x9a9458, 0x7a7a48] : [0x3f7a5c, 0x4f9068, 0x64a878]
+      const s = 4.5 + growth * 0.6
+      for (let i = 0; i < 4 + growth; i++) {
+        const a = i * 2.4
+        const spread = i === 3 + growth ? 0 : 6.5
+        leaf(r, 9 + Math.cos(a) * spread, 9 + Math.sin(a) * spread, 12 + up * (0.55 + (i / (4 + growth)) * 0.55) - (dry ? 4 : 0), s, g[i % 3])
+      }
+      if (growth >= 5 && !dry) for (let i = 0; i < 6; i++) r.ball(9 + Math.cos(i * 1.9) * 8, 9 + Math.sin(i * 1.9) * 8, 24 + ((i * 7) % 17), 2, 2, 1.8, i % 2 ? 0xffb0c0 : 0xfff0d8, { cast: false })
     },
   },
   {
-    id: 'guitar', label: 'Guitar', action: 'guitar', hint: 'Strum it', w: 20, d: 9, x: 57, y: 1, wall: 'right', optional: true,
+    id: 'guitar', label: 'Guitar', action: 'guitar', hint: 'Strum it', hung: true, w: 20, d: 9, x: 57, y: 1, optional: true,
     build(r) {
-      r.box(0, 5, 0, 20, 3, 58, {
-        left(u, v) {
+      const body = (u: number, v: number) => {
           const y = 57 - v
           const [a, b] = [Math.hypot((u - 9.5) / 9.5, (y - 10) / 10), Math.hypot((u - 9.5) / 7.5, (y - 23) / 8)]
           if (Math.hypot(u - 9.5, y - 18) < 3) return 0x2a1a24
@@ -298,16 +321,16 @@ export const ITEMS: Item[] = [
           if (Math.abs(u - 9.5) < 3 && y >= 51) return y % 3 ? 0x6a3c3c : 0xd9d3e8
           const m = Math.min(a, b)
           return m > 1 ? -1 : m > 0.86 ? 0x6a3230 : v % 7 === 0 ? 0xc8784a : 0xd6874f
-        },
-      }, { edge: false, cast: false })
+      }
+      r.box(0, 5, 0, 20, 3, 58, { left: body, back: body }, { edge: false, cast: false })
     },
   },
   {
     id: 'radio', label: 'Radio', action: 'radio', hint: 'Play or pause music', w: 16, d: 9, x: 156, y: 84, optional: true,
     build(r, { wood }) {
       r.cone(8, 8, 0, 8, 8, 14, lighten(wood, -0.15), lighten(wood, 0.12))
-      r.casters.push([r.ox + 3, r.oy + 3, 0, r.ox + 13, r.oy + 13, 14])
-      r.box(1, 4, 15, 14, 6, 9, { top: 0xc4605e, right: 0x8a3e48, left: (u, v) => (u < 7 ? ((u + v) % 2 ? 0x3a2030 : 0xb4584e) : v < 5 && u > 7 && u < 13 ? 0xffd88e : v > 5 && u % 3 === 0 ? 0xf0dcc0 : 0xb4584e) }, { edge: false })
+      r.shadow(3, 3, 10, 10, 14)
+      r.box(1, 4, 15, 14, 6, 9, { top: 0xc4605e, right: 0x8a3e48, back: 0x8a3e48, left: (u, v) => (u < 7 ? ((u + v) % 2 ? 0x3a2030 : 0xb4584e) : v < 5 && u > 7 && u < 13 ? 0xffd88e : v > 5 && u % 3 === 0 ? 0xf0dcc0 : 0xb4584e) }, { edge: false })
       r.box(13, 5, 24, 1, 1, 8, 0xd9d3e8, { edge: false })
     },
   },
@@ -324,44 +347,192 @@ export const ITEMS: Item[] = [
       r.ball(17, 14, 8, 1.5, 1.5, 1, 0xe8dcc4)
     },
   },
+  {
+    id: 'bowl', label: 'Cat bowl', action: 'bowl', hint: 'Fill the bowl', w: 10, d: 10, x: 62, y: 34, optional: true,
+    build(r, { room }) {
+      r.cone(5, 5, 0, 5, 4, 4, 0xe0708a, Date.now() - room.fedAt < 600_000 ? 0xa8683c : 0x9c3f63)
+    },
+  },
+  {
+    id: 'fishtank', label: 'Fish tank', action: 'fish', hint: 'Feed the fish', w: 36, d: 16, x: 134, y: 112, optional: true, extra: true,
+    build(r, { wood }) {
+      r.box(0, 0, 0, 36, 16, 20, wooden(wood))
+      r.box(2, 1, 20, FISH.w, 14, FISH.h, { top: 0x9ad4e4, left: 0, right: 0 }, { surf: SURF.fish, glow: 1, edge: false })
+      r.box(1, 0, 38, 34, 16, 2, 0x2c2946)
+    },
+  },
+  {
+    id: 'lava', label: 'Lava lamp', action: 'lamp:lava', w: 12, d: 12, x: 26, y: 154, optional: true, extra: true,
+    build(r, { wood, room }) {
+      r.cone(6, 6, 0, 6, 6, 16, lighten(wood, -0.1), lighten(wood, 0.12))
+      r.cone(6, 6, 16, 4, 3, 4, 0xb9b0d0)
+      const on = room.lamps.lava !== false
+      r.box(3, 3, 20, 6, 6, 16, { top: 0x5a2a6a, left: 0x5a2a6a, right: 0x5a2a6a }, on ? { surf: SURF.lava, glow: 1, edge: false } : { edge: false })
+      r.cone(6, 6, 36, 3, 2, 4, 0xb9b0d0)
+    },
+  },
+  {
+    id: 'teddy', label: 'Teddy bear', action: 'teddy', hint: 'Give a hug', w: 16, d: 14, x: 60, y: 56, optional: true, extra: true,
+    build(r) {
+      const c = 0xb07a4e
+      r.ball(7, 7, 7, 6, 6, 7, c)
+      r.ball(3, 12, 3, 3, 3.5, 3, lighten(c, 0.1))
+      r.ball(12, 12, 3, 3, 3.5, 3, lighten(c, 0.1))
+      r.ball(8, 8, 17, 5, 5, 5, lighten(c, 0.05))
+      r.ball(4, 6, 21, 2, 2, 2, c)
+      r.ball(12, 6, 21, 2, 2, 2, c)
+      r.ball(10, 12, 16, 2, 2, 2, 0xe8cfa8)
+      r.shadow(3, 3, 9, 9, 18)
+    },
+  },
+  {
+    id: 'cactus', label: 'Cactus', action: 'cactus', hint: 'Touch the cactus', w: 12, d: 12, x: 160, y: 124, optional: true, extra: true,
+    build(r) {
+      const c = 0x5f9c70
+      r.cone(6, 6, 0, 4, 5, 8, 0xe0b060, 0x6a4a3a)
+      const spikes = (u: number, v: number) => ((u + v) % 5 === 0 ? 0xe8f0d0 : c)
+      r.ball(6, 6, 18, 4, 4, 11, spikes)
+      r.ball(10, 3, 19, 2.5, 2.5, 5, spikes)
+      r.ball(6, 6, 30, 2, 2, 1.5, 0xff8fa8)
+      r.shadow(3, 3, 6, 6, 26)
+    },
+  },
+  {
+    id: 'fridge', label: 'Mini fridge', action: 'fridge', hint: 'Look for a snack', w: 24, d: 22, x: 60, y: 146, optional: true, extra: true,
+    build(r) {
+      const door = (u: number, v: number) => (v === 13 ? 0x4e8a88 : (u > 17 && u < 20 && ((v > 4 && v < 11) || (v > 17 && v < 27))) ? 0xf0eaf4 : v > 18 && v < 23 && u > 4 && u < 8 ? 0xf2b56b : v > 22 && v < 27 && u > 9 && u < 13 ? 0xe0708a : 0x8fcac4)
+      r.box(0, 0, 0, 24, 20, 38, { top: 0xa8dcd4, left: door, right: 0x6aa8a4, back: 0x5a908e })
+    },
+  },
 ]
 
 export const itemById = (id: string) => ITEMS.find((i) => i.id === id)
-export const placeOf = (room: RoomState, i: Item) => room.place[i.id] ?? { x: i.x, y: i.y }
-
-/** Keep an item inside the room and on its wall. */
-export function clampPlace(i: Item, x: number, y: number) {
-  return {
-    x: i.wall === 'left' ? i.x : Math.round(Math.max(0, Math.min(N - i.w, x))),
-    y: i.wall === 'right' ? i.y : Math.round(Math.max(0, Math.min(N - i.d, y))),
+export interface Place { x: number; y: number; rot?: number }
+export function placeOf(room: RoomState, i: Item): Required<Place> {
+  if (i.on) {
+    const p = itemById(i.on)!
+    const at = placeOf(room, p)
+    const [x, y] = quarter(at.rot, i.x, i.y, i.w, i.d, p.w, p.d)
+    return { x: at.x + x, y: at.y + y, rot: at.rot }
   }
+  if (i.id === 'cat') return { ...catPlace(room), rot: room.place.cat?.rot ?? 0 }
+  const p = room.place[i.id]
+  return { x: p?.x ?? i.x, y: p?.y ?? i.y, rot: p?.rot ?? 0 }
+}
+/** A piece's footprint as it stands, after turning. */
+export const sizeOf = (i: Item, rot: number) => (rot % 2 ? { w: i.d, d: i.w } : { w: i.w, d: i.d })
+/** Room position of a point on a piece, given in the piece's own coordinates. */
+export function spot(room: RoomState, id: string, dx: number, dy: number) {
+  const i = itemById(id)!
+  const p = placeOf(room, i)
+  const [x, y] = quarter(p.rot, dx, dy, 1, 1, i.w, i.d)
+  return { x: p.x + x, y: p.y + y }
 }
 
-// These share a footprint by design: the lamp and tower belong to the desk.
-const NESTED = new Set(['desk', 'desklamp', 'tower'])
-export function overlaps(room: RoomState, i: Item, p: { x: number; y: number }) {
-  if (i.flat) return false
+// The cat's favorite places, as (piece, dx, dy, height). The first is its own spot on the floor.
+const CAT_SPOTS: [string, number, number, number][] = [['', 0, 0, 0], ['bed', 52, 18, 21], ['beanbag', 11, 12, 7], ['rug', 6, 28, 1], ['bowl', -14, -3, 0]]
+export function catSpots(room: RoomState) { return CAT_SPOTS.flatMap(([on], i) => (!on || !room.hidden.includes(on) ? [i] : [])) }
+function catPlace(room: RoomState) {
+  const [on, dx, dy] = CAT_SPOTS[room.catSpot] ?? CAT_SPOTS[0]
+  const home = room.place.cat ?? itemById('cat')!
+  if (!on || room.hidden.includes(on)) return { x: home.x, y: home.y }
+  const host = itemById(on)!
+  const p = placeOf(room, host)
+  const [x, y] = quarter(p.rot, dx, dy, 18, 16, host.w, host.d)
+  return { x: Math.max(0, Math.min(N - 18, p.x + x)), y: Math.max(0, Math.min(N - 18, p.y + y)) }
+}
+export const catHeight = (room: RoomState) => { const c = CAT_SPOTS[room.catSpot]; return c && !room.hidden.includes(c[0]) ? c[3] : 0 }
+
+export const isDry = (room: RoomState) => Date.now() - room.plant.at > 3 * 86_400_000
+
+/** Keep a piece inside the room, and hung things on their wall. */
+export function clampPlace(i: Item, x: number, y: number, rot = 0) {
+  const { w, d } = sizeOf(i, rot)
+  return { x: Math.round(Math.max(0, Math.min(N - w, x))), y: i.hung ? i.y : Math.round(Math.max(0, Math.min(N - d, y))), rot }
+}
+
+export function overlaps(room: RoomState, i: Item, p: Place) {
+  if (i.flat || i.on || i.id === 'cat') return false
+  const a = sizeOf(i, p.rot ?? 0)
   return ITEMS.some((o) => {
-    if (o === i || o.flat || room.hidden.includes(o.id) || (NESTED.has(o.id) && NESTED.has(i.id))) return false
+    if (o === i || o.flat || o.on || o.id === 'cat' || room.hidden.includes(o.id)) return false
     const q = placeOf(room, o)
-    return p.x < q.x + o.w - 2 && q.x < p.x + i.w - 2 && p.y < q.y + o.d - 2 && q.y < p.y + i.d - 2
+    const b = sizeOf(o, q.rot)
+    return p.x < q.x + b.w - 2 && q.x < p.x + a.w - 2 && p.y < q.y + b.d - 2 && q.y < p.y + a.d - 2
   })
 }
 
+/** The free place nearest to where a piece would like to stand, or null when the room is full. */
+export function freePlace(room: RoomState, i: Item, want: Place): Required<Place> | null {
+  let best: Required<Place> | null = null
+  let far = Infinity
+  for (let y = 0; y <= N; y += 4) for (let x = 0; x <= N; x += 4) {
+    const p = clampPlace(i, x, y, want.rot)
+    const d = Math.hypot(p.x - want.x, p.y - want.y)
+    if (d < far && !overlaps(room, i, p)) { best = p; far = d }
+  }
+  return best
+}
+
+export const THEMES: Record<string, { name: string; room: Partial<RoomState> }> = {
+  cozy: { name: 'Cozy', room: { wall: 'sage', wallPattern: 'stripes', floor: 'honey', floorPattern: 'planks', wood: 'teak', rug: 'ocean', bed: 'forest', curtain: 'rose', led: '#ff9a4a', ledOn: false } },
+  midnight: { name: 'Midnight', room: { wall: 'ink', wallPattern: 'stars', floor: 'slate', floorPattern: 'planks', wood: 'ebony', rug: 'dusk', bed: 'indigo', curtain: 'navy', led: '#8a5cff', ledOn: true } },
+  blossom: { name: 'Blossom', room: { wall: 'sakura', wallPattern: 'dots', floor: 'ash', floorPattern: 'herringbone', wood: 'birch', rug: 'blossom', bed: 'rose', curtain: 'white', led: '#ff6f91', ledOn: false } },
+  cabin: { name: 'Cabin', room: { wall: 'sand', wallPattern: 'bricks', floor: 'walnut', floorPattern: 'planks', wood: 'teak', rug: 'ember', bed: 'cream', curtain: 'gold', led: '#ff9a4a', ledOn: false } },
+  arcade: { name: 'Arcade', room: { wall: 'plum', wallPattern: 'checks', floor: 'slate', floorPattern: 'tiles', wood: 'ebony', rug: 'blossom', bed: 'plum', curtain: 'lilac', led: '#ff6f91', ledOn: true } },
+  seaside: { name: 'Seaside', room: { wall: '#8fb8cc', wallPattern: 'stripes', floor: 'ash', floorPattern: 'planks', wood: 'snow', rug: 'ocean', bed: 'cream', curtain: 'white', led: '#4fa8ff', ledOn: false } },
+}
+
+/** Things that belong to the walls. Ids sit above the furniture's. */
+export const FIXTURES = {
+  200: { id: 'curtains', label: 'Curtains', action: 'curtains' },
+  202: { id: 'door', label: 'Door', action: 'door' },
+  203: { id: 'photo', label: 'Picture frame', action: 'photo', hint: 'Put your own photo in the frame' },
+  204: { id: 'clock', label: 'Wall clock', action: 'clock', hint: 'Check the time' },
+  205: { id: 'poster', label: 'Poster', action: 'poster', hint: 'Swap the poster' },
+} as const
+export interface Thing { id: string; label: string; action?: Action; hint?: string }
 export const ID_CURTAIN_L = 200
 export const ID_CURTAIN_R = 201
+const ID_DOOR = 202
+const ID_PHOTO = 203
+const ID_CLOCK = 204
+const ID_POSTER = 205
+/** Is the wall at x=0, y=0, x=N, y=N on show? */
+export const wallShown = (turn: number) => ({ x0: turn === 0 || turn === 3, y0: turn < 2, xN: turn === 1 || turn === 2, yN: turn > 1 })
+export const DOOR = { y: 58, w: 36, h: 76 }
 
 function shell(r: Raster, c: Ctx) {
   const wall = pick('wall', c.room.wall)
   const floor = pick('floor', c.room.floor)
   const brick = 0x7a3638
-  const paper = (r0: Rect, wall: Color) => (u: number, v: number) => {
+  const printed = (wall: Color, u: number, v: number): Color => {
+    const [a, b] = [(u + (Math.floor(v / 14) % 2) * 9) % 18, v % 14]
+    switch (c.room.wallPattern) {
+      case 'plain': return wall
+      case 'stars': return (a === 9 && b > 4 && b < 8) || (b === 6 && a > 7 && a < 11) ? lighten(wall, 0.5) : wall
+      case 'dots': return Math.hypot(a - 9, b - 7) < 2.3 ? lighten(wall, 0.35) : wall
+      case 'checks': return (Math.floor(u / 11) + Math.floor(v / 11)) % 2 ? lighten(wall, 0.14) : lighten(wall, -0.08)
+      case 'bricks': return v % 7 === 0 || (u + (Math.floor(v / 7) % 2) * 8) % 16 === 0 ? lighten(wall, -0.25) : lighten(wall, rnd(Math.floor((u + (Math.floor(v / 7) % 2) * 8) / 16), Math.floor(v / 7)) * 0.16 - 0.08)
+      default: { const at = u % 18; return at < 9 ? (at === 0 || at === 8 ? lighten(wall, 0.2) : lighten(wall, 0.1)) : lighten(wall, -0.06) }
+    }
+  }
+  const paper = (r0: Rect | null, wall: Color) => (u: number, v: number) => {
     const z = WALL - 1 - v
-    if (u >= r0.u0 && u < r0.u1 && z >= r0.z0 && z < r0.z1) return -1
+    if (r0 && u >= r0.u0 && u < r0.u1 && z >= r0.z0 && z < r0.z1) return -1
     if (z < 6) return z === 5 ? lighten(brick, 0.22) : brick
     if (z > WALL - 9) return z === WALL - 9 ? lighten(brick, -0.45) : brick
-    const at = u % 18
-    return at < 9 ? (at === 0 || at === 8 ? lighten(wall, 0.2) : lighten(wall, 0.1)) : lighten(wall, -0.06)
+    return printed(wall, u, v)
+  }
+  const boards = (u: number, v: number): Color => {
+    if (c.room.floorPattern === 'tiles') return u % 16 === 0 || v % 16 === 0 ? lighten(floor, -0.3) : (Math.floor(u / 16) + Math.floor(v / 16)) % 2 ? lighten(floor, 0.22) : lighten(floor, -0.06)
+    if (c.room.floorPattern === 'carpet') return rnd(u, v) > 0.72 ? lighten(floor, 0.09) : rnd(u, v, 2) > 0.8 ? lighten(floor, -0.1) : floor
+    if (c.room.floorPattern === 'herringbone') {
+      const flip = (Math.floor(u / 22) + Math.floor(v / 22)) % 2
+      const [a, b] = flip ? [u % 22, v % 22] : [v % 22, u % 22]
+      return a % 7 === 0 || b === 0 ? lighten(floor, -0.32) : lighten(floor, rnd(Math.floor(a / 7), Math.floor(u / 22), Math.floor(v / 22)) * 0.2 - 0.08)
+    }
+    return planks(u, v)
   }
   const planks = (u: number, v: number) => {
     const row = Math.floor(v / 14)
@@ -373,25 +544,61 @@ function shell(r: Raster, c: Ctx) {
     return rnd(v, Math.floor(u / 15), seg) > 0.9 ? lighten(base, -0.12) : base
   }
   r.current = 0
-  r.box(0, 0, -9, N, N, 9, { top: planks, left: (u, v) => (v < 2 ? lighten(floor, 0.1) : v === 2 ? 0x1a1630 : 0x2c2750), right: (u, v) => (v < 2 ? lighten(floor, -0.05) : v === 2 ? 0x15122a : 0x231f42) }, { edge: false, cast: false })
-  r.box(0, -5, 0, N, 5, WALL, { left: paper(WIN_R, mix(wall, 0x3f6684, 0.42)), top: lighten(brick, 0.12), right: lighten(wall, -0.5) }, { edge: false, cast: false })
+  r.box(0, 0, -9, N, N, 9, { top: boards, left: (u, v) => (v < 2 ? lighten(floor, 0.1) : v === 2 ? 0x1a1630 : 0x2c2750), right: (u, v) => (v < 2 ? lighten(floor, -0.05) : v === 2 ? 0x15122a : 0x231f42) }, { edge: false, cast: false })
+  const show = wallShown(r.turn)
+  const cool = mix(wall, 0x3f6684, 0.42)
+  const plain = lighten(wall, -0.45)
+  const o = { edge: false, cast: false }
+  const caps = { top: lighten(brick, 0.12), left: plain, right: plain, back: plain, side: plain }
+  // Side walls also fill the far corner, which is at a different end for each camera position.
+  const lead = r.turn === 1 || r.turn === 0 ? -5 : 0
+  const off = (f: (u: number, v: number) => Color, by: number) => (u: number, v: number) => f(u + by, v)
+  if (show.y0) r.box(0, -5, 0, N, 5, WALL, { ...caps, left: paper(WIN_R, cool) }, o)
+  if (show.yN) r.box(0, N, 0, N, 5, WALL, { ...caps, back: paper(null, cool) }, o)
   // The left wall's u runs right to left, so mirror the window.
-  const mir = { ...WIN_L, u0: N - WIN_L.u1, u1: N - WIN_L.u0 }
-  r.box(-5, -5, 0, 5, N + 5, WALL, { right: (u, v) => paper(mir, wall)(u, v), top: lighten(brick, 0.12), left: lighten(wall, -0.4) }, { edge: false, cast: false })
+  if (show.x0) r.box(-5, lead, 0, 5, N + 5, WALL, { ...caps, right: off(paper({ ...WIN_L, u0: N - WIN_L.u1, u1: N - WIN_L.u0 }, wall), lead ? 0 : -5) }, o)
+  if (show.xN) r.box(N, lead, 0, 5, N + 5, WALL, { ...caps, side: off(paper(null, wall), lead + 18) }, o)
+
+  if (show.xN) {
+    // Door, ajar or shut, with a mat of hallway light behind it
+    r.current = ID_DOOR
+    const { y, w, h } = DOOR
+    const wd = c.wood
+    r.box(N - 1, y - 4, 0, 1, w + 8, h + 4, { side: (u, v) => (u < 4 || u >= w + 4 || v < 4 ? lighten(wd, 0.2) : -1) }, o)
+    r.box(N - 1, y, 0, 1, w, h, {
+      side: (u, v) => c.room.doorOpen
+        ? (v > h - 10 ? 0xb07a4e : u > 14 && u < 24 && v > 16 && v < 30 ? 0x8a5a6a : v < 3 ? 0xe8b070 : 0xf2cf94)
+        : (u === 0 || u === w - 1 ? lighten(wd, -0.4) : (u > 5 && u < 16 || u > 19 && u < 30) && (v > 7 && v < 30 || v > 38 && v < 66) ? lighten(wd, v === 8 || v === 39 ? -0.4 : -0.16) : u > 29 && u < 33 && v > 36 && v < 40 ? 0xf2c46b : grain(wd, 1)(u, v)),
+    }, { ...o, glow: c.room.doorOpen ? 0.9 : 0 })
+    if (c.room.doorOpen) r.box(N - w + 6, y - 1, 0, w - 7, 2, h, { top: wd, left: grain(wd, 1), right: wd }, { edge: false, cast: false })
+    r.current = ID_CLOCK
+    r.box(N - 2, 118, 70, 2, 21, 21, { side: (u, v) => (Math.hypot(u - 10, v - 10) < 10.6 ? 0xffffff : -1) }, { ...o, surf: SURF.clock, glow: 0.35 })
+  }
+  if (show.yN) {
+    r.current = ID_PHOTO
+    r.box(58, N - 2, 50, PHOTO.w + 6, 2, PHOTO.h + 6, { top: lighten(c.wood, 0.2), back: lighten(c.wood, 0.05), left: c.wood, right: c.wood, side: c.wood }, o)
+    r.box(61, N - 3, 53, PHOTO.w, 1, PHOTO.h, { back: 0xffffff }, { ...o, surf: SURF.photo, glow: 0.45 })
+    r.current = 0
+    for (const [x, z, col] of [[126, 78, 0xd8a0a8], [136, 72, 0xe0b060], [128, 66, 0xc8c0d8], [140, 84, 0x8fc0b0]]) r.box(x, N - 1, z, 7, 1, 7, { back: (_, v) => (v === 2 || v === 4 ? lighten(col, -0.25) : col) }, o)
+  }
 
   // Windows: the live view sits behind the frame.
   const W = 0xe6dcea
   const [lw, lh] = [WIN_L.u1 - WIN_L.u0, WIN_L.z1 - WIN_L.z0]
   const [rw, rh] = [WIN_R.u1 - WIN_R.u0, WIN_R.z1 - WIN_R.z0]
-  r.current = ID_CURTAIN_L
-  r.box(-4, WIN_L.u0 - 4, WIN_L.z0 - 4, 1, lw + 8, lh + 8, { right: 0x101020 }, { surf: SURF.windowL, glow: 1, edge: false, cast: false })
   const frame = (w: number, h: number) => (u: number, v: number) => u < 2 || v < 2 || u >= w - 2 || v >= h - 2 || Math.abs(u - w / 2 + 0.5) < 1 || Math.abs(v - h / 2 + 0.5) < 1 ? W : -1
+  r.current = ID_CURTAIN_L
+  if (show.x0) {
+  r.box(-4, WIN_L.u0 - 4, WIN_L.z0 - 4, 1, lw + 8, lh + 8, { right: 0x101020 }, { surf: SURF.windowL, glow: 1, edge: false, cast: false })
   r.box(-1, WIN_L.u0, WIN_L.z0, 1, lw, lh, { right: frame(lw, lh) }, { edge: false, cast: false })
   r.box(0, WIN_L.u0 - 3, WIN_L.z0 - 3, 4, lw + 6, 3, W, { cast: false })
+  }
   r.current = ID_CURTAIN_R
+  if (show.y0) {
   r.box(WIN_R.u0 - 4, -4, WIN_R.z0 - 4, rw + 8, 1, rh + 8, { left: 0x101020 }, { surf: SURF.windowR, glow: 1, edge: false, cast: false })
   r.box(WIN_R.u0, -1, WIN_R.z0, rw, 1, rh, { left: frame(rw, rh) }, { edge: false, cast: false })
   r.box(WIN_R.u0 - 3, 0, WIN_R.z0 - 3, rw + 6, 4, 3, W, { cast: false })
+  }
 
   // Curtains
   const shut = c.room.curtainsClosed
@@ -402,6 +609,7 @@ function shell(r: Raster, c: Ctx) {
       : r.box(at, 1, z0, w, 3, h, { left: fold, right: lighten(c.curtain, -0.2), top: c.curtain }, { edge: false, cast: false })
   const sizes: [boolean, Rect][] = [[true, WIN_L], [false, WIN_R]]
   for (const [left, win] of sizes) {
+    if (!(left ? show.x0 : show.y0)) continue
     r.current = left ? ID_CURTAIN_L : ID_CURTAIN_R
     const w = win.u1 - win.u0
     const each = shut ? Math.floor(w / 2) + 5 : left ? 13 : 8
@@ -414,18 +622,27 @@ function shell(r: Raster, c: Ctx) {
   r.current = 0
 }
 
+export const POSTERS: ((u: number, v: number) => Color)[] = [
+  // Ringed planet
+  (u, v) => {
+    const [x, y] = [u - 11.5, v - 12.5]
+    const ring = Math.abs(Math.hypot(x, (y + x * 0.3) * 3) - 9) < 1.2
+    if (Math.hypot(x, y) < 5.5) return ring && y > -x * 0.3 ? 0xf6dcc0 : y < -1 ? 0xe08a94 : 0xb8607f
+    return ring ? 0xf2c46b : rnd(u, v, 9) > 0.95 ? 0xffffff : 0x2a3a5c
+  },
+  // Mountain at dusk
+  (u, v) => (v > 9 + Math.abs(u - 11) * 1.1 ? (v < 13 + Math.abs(u - 11) * 0.6 ? 0xf3ecf6 : 0x4c5a94) : Math.hypot(u - 17, v - 6) < 3 ? 0xffe0a0 : v < 8 ? 0xb0607c : 0xe88c80),
+  // Skybound islands
+  (u, v) => { const isle = (x: number, y: number, r: number) => v >= y && v < y + (r - Math.abs(u - x)) * 0.9 && Math.abs(u - x) < r; return isle(7, 17, 6) || isle(16, 10, 5) ? (v === 17 || v === 10 ? 0x86cc94 : 0x4b3a72) : v < 9 ? 0x59408a : v < 17 ? 0x9a5590 : 0xf8bc84 },
+  // Record
+  (u, v) => { const d = Math.hypot(u - 11.5, v - 12.5); return d < 1 ? 0xf0e4d8 : d < 3.5 ? 0xe0708a : d < 9.5 ? (Math.round(d) % 2 ? 0x241c44 : 0x3a3060) : 0xf2b56b },
+]
+
 function decor(r: Raster, c: Ctx) {
   if (!c.room.hidden.includes('posters')) {
-    // Poster: ringed planet
-    r.box(146, 0, 78, 24, 1, 22, {
-      left(u, v) {
-        if (u < 1 || v < 1 || u > 22 || v > 20) return 0xe8dcc4
-        const [x, y] = [u - 11.5, v - 10.5]
-        const ring = Math.abs(Math.hypot(x, (y + x * 0.3) * 3) - 9) < 1.2
-        if (Math.hypot(x, y) < 5.5) return ring && y > -x * 0.3 ? 0xf6dcc0 : y < -1 ? 0xe08a94 : 0xb8607f
-        return ring ? 0xf2c46b : rnd(u, v, 9) > 0.95 ? 0xffffff : 0x2a3a5c
-      },
-    }, { edge: false, cast: false })
+    r.current = ID_POSTER
+    r.box(146, 0, 76, 24, 1, 26, { left: (u, v) => (u < 1 || v < 1 || u > 22 || v > 24 ? 0xe8dcc4 : POSTERS[c.room.poster % POSTERS.length](u, v)) }, { edge: false, cast: false })
+    r.current = 0
     // Notes taped up by the shelf, and a framed ridge line over the bed
     for (const [x, z, w, h, col] of [[60, 88, 7, 8, 0xd8a0a8], [69, 82, 6, 6, 0xe0b060], [61, 77, 6, 6, 0xc8c0d8]]) r.box(x, 0, z, w, 1, h, { left: (_, v) => (v === 2 || v === 4 ? lighten(col, -0.25) : col) }, { edge: false, cast: false })
     r.box(0, 154, 62, 1, 18, 24, {
@@ -442,8 +659,11 @@ function decor(r: Raster, c: Ctx) {
     }, { edge: false, cast: false })
   if (c.room.ledOn) {
     const led = lighten(c.led, 0.3)
-    r.box(0, 0, WALL - 6, N, 1, 1, { left: led }, { glow: 1, edge: false, cast: false })
-    r.box(0, 0, WALL - 6, 1, N, 1, { right: led }, { glow: 1, edge: false, cast: false })
+    const o = { glow: 1, edge: false, cast: false }
+    r.box(0, 0, WALL - 11, N, 1, 1, { left: led }, o)
+    r.box(0, 0, WALL - 11, 1, N, 1, { right: led }, o)
+    r.box(0, N - 1, WALL - 11, N, 1, 1, { back: led }, o)
+    r.box(N - 1, 0, WALL - 11, 1, N, 1, { side: led }, o)
   }
 }
 
@@ -458,7 +678,7 @@ function outline(r: Raster) {
 }
 
 export function buildRoom(room: RoomState): Raster {
-  const r = new Raster()
+  const r = new Raster(room.turn)
   const c: Ctx = { wood: pick('wood', room.wood), rug: pick('rug', room.rug), bed: pick('bed', room.bed), curtain: pick('curtain', room.curtain), led: hex(room.led), room }
   shell(r, c)
   decor(r, c)
@@ -466,26 +686,35 @@ export function buildRoom(room: RoomState): Raster {
     if (room.hidden.includes(item.id)) return
     const p = placeOf(room, item)
     r.current = i + 1
-    r.ox = p.x
-    r.oy = p.y
+    Object.assign(r, { ox: p.x, oy: p.y, spin: p.rot, fw: item.w, fd: item.d })
+    if (item.id === 'cat') r.lift = catHeight(room)
     item.build(r, c)
-    r.ox = r.oy = 0
+    r.lift = 0
   })
+  if (room.book) {
+    // The book you took out lies open on the bed
+    const p = placeOf(room, itemById('bed')!)
+    Object.assign(r, { ox: p.x, oy: p.y, spin: p.rot, fw: 84, fd: 52 })
+    r.current = ITEMS.findIndex((i) => i.id === 'shelf') + 1
+    r.box(60, 4, 21, 15, 11, 1, { top: (u, v) => (u === 7 ? 0xb9a890 : v % 3 === 1 && u % 7 > 0 ? 0xa89a90 : 0xfbf3e6), left: 0xc9768f, right: 0xc9768f }, { edge: false, cast: false })
+  }
   outline(r)
   return r
 }
 
-export const itemAt = (r: Raster, x: number, y: number): Item | 'curtains' | null => {
+export function itemAt(r: Raster, x: number, y: number): Thing | null {
   const id = r.id[y * RW + x]
-  return id >= 200 ? 'curtains' : id ? ITEMS[id - 1] : null
+  return id >= 200 ? FIXTURES[(id === 201 ? 200 : id) as keyof typeof FIXTURES] : id ? ITEMS[id - 1] : null
 }
+/** Everything in the room that does something, for people who would rather use a list. */
+export const thingsToDo = (room: RoomState): Thing[] => [...ITEMS.filter((i) => i.action && !room.hidden.includes(i.id) && i.id !== 'tower'), ...Object.values(FIXTURES)]
 
 export interface RoomLight { key: string; light: Light; rgb: (room: RoomState) => number[] | null }
 export function roomLights(room: RoomState): RoomLight[] {
   const at = (id: string, dx: number, dy: number, z: number, reach: number): Light => {
-    const p = placeOf(room, itemById(id)!)
-    return { kind: 'point', x: p.x + dx, y: p.y + dy, z, reach }
+    return { kind: 'point', ...spot(room, id, dx, dy), z, reach }
   }
+  const facing = (id: string, x: number, y: number, z: number): [number, number, number] => [...rotateVec(placeOf(room, itemById(id)!).rot, x, y), z]
   const lamp = (id: string, dx: number, dy: number, z: number, reach: number): RoomLight => ({
     key: id, light: at(id, dx, dy, z, reach), rgb: (r) => (r.lamps[id] && !r.hidden.includes(id) ? [2, 1.24, 0.62] : null),
   })
@@ -495,9 +724,12 @@ export function roomLights(room: RoomState): RoomLight[] {
     lamp('desklamp', 5, 8, 47, 105),
     lamp('nightstand', 12, 9, 38, 100),
     lamp('floorlamp', 10, 10, 58, 150),
+    { key: 'lava', light: at('lava', 6, 6, 40, 60), rgb: (r) => (r.lamps.lava !== false && !r.hidden.includes('lava') ? [1.1, 0.35, 0.8] : null) },
+    { key: 'fish', light: at('fishtank', 18, 18, 34, 60), rgb: (r) => (r.hidden.includes('fishtank') ? null : [0.3, 0.7, 0.9]) },
+    { key: 'door', light: { kind: 'point', x: N - 4, y: DOOR.y + 18, z: 44, reach: 110 }, rgb: (r) => (r.doorOpen ? [1.3, 0.9, 0.5] : null) },
     { key: 'led', light: { kind: 'strip', z: WALL - 6, reach: 62 }, rgb: (r) => { const c = hex(r.led); return r.ledOn ? [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => v * 0.95) : null } },
-    { key: 'monitor', light: { ...at('desk', 46, 16, 54, 80), dir: [0, 1, -0.25] } as Light, rgb: () => [0.45, 0.5, 0.85] },
-    { key: 'tv', light: { ...at('tv', 13, 33, 42, 95), dir: [1, 0, -0.2] } as Light, rgb: () => [0.5, 0.45, 0.9] },
+    { key: 'monitor', light: { ...at('desk', 46, 16, 54, 80), dir: facing('desk', 0, 1, -0.25) } as Light, rgb: () => [0.45, 0.5, 0.85] },
+    { key: 'tv', light: { ...at('tv', 13, 33, 42, 95), dir: facing('tv', 1, 0, -0.2) } as Light, rgb: () => [0.5, 0.45, 0.9] },
     { key: 'sun', light: { kind: 'sun', dir: [-0.62, -0.3, 0.66], left: WIN_L, right: WIN_R }, rgb: () => null },
   ]
 }

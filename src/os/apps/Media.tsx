@@ -33,7 +33,7 @@ export function AddLink({ accept, placeholder }: { accept: (t: Track) => boolean
 function Row({ t, now, onRemove }: { t: Track; now: boolean; onRemove?: () => void }) {
   return (
     <li className={now ? 'now' : ''}>
-      <button className="row-play" onClick={() => play(t)}><Glyph name="play" fill size={14} /><span>{t.title}</span>{t.kind === 'embed' && <small>{t.provider}</small>}</button>
+      <button className="row-play" onClick={() => play(t)}><Glyph name="play" fill size={14} /><span>{t.title}</span>{t.kind === 'embed' && <small>{t.provider}</small>}{t.kind === 'station' && <small>{STATIONS.find((s) => s.id === t.id)?.about}</small>}</button>
       {onRemove && <button aria-label={`Remove ${t.title}`} onClick={onRemove}><Glyph name="trash" /></button>}
     </li>
   )
@@ -68,7 +68,7 @@ export function Music({ front }: AppProps) {
     <div className="media">
       <Transport />
       {embed && <div style={{ height: embed.height }}><MediaSlot active={front} /></div>}
-      <section><h3>Stations</h3><p className="muted">Composed live in your browser. A little different every time.</p>
+      <section><h3>Stations</h3><p className="muted">Composed live in your browser. The one you pick is what plays when you come back.</p>
         <ul className="rows">{STATIONS.map((s) => <Row key={s.id} t={{ id: s.id, kind: 'station', title: s.title }} now={track?.id === s.id} />)}</ul></section>
       <section><h3>Your files <button className="btn" onClick={() => bring('audio/*')}>Import music</button></h3>
         {songs.length ? <ul className="rows">{songs.map((t) => <Row key={t.id} t={t} now={track?.id === t.id} />)}</ul> : <p className="muted">Songs you import stay on this device.</p>}</section>
