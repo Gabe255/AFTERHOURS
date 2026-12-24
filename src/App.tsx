@@ -1,0 +1,72 @@
+import { useEffect } from 'react'
+import { setAmbience, sfx } from './core/audio'
+import { MediaHost } from './core/media'
+import { notify, session, store } from './core/store'
+import { clockText, dateKey } from './core/time'
+import { PixelGo } from './consoles/PixelGo'
+import { Vanta } from './consoles/Vanta'
+import { Horizon } from './os/Horizon'
+import { Room } from './room/Room'
+
+/** Timers and calendar reminders go off wherever you are in the room. */
+function useReminders() {
+  useEffect(() => {
+    const check = () => {
+      const { timerEnd, events } = store.get()
+      const now = new Date()
+      if (timerEnd && timerEnd <= now.getTime()) {
+        store.set((s) => void (s.timerEnd = null))
+        notify('Timer finished')
+        sfx('chime')
+      }
+      const today = dateKey(now)
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+      const due = events.filter((e) => !e.notified && e.time && e.date === today && e.time <= time)
+      if (!due.length) return
+      store.set((s) => void s.events.forEach((e) => { if (due.some((d) => d.id === e.id)) e.notified = true }))
+      due.forEach((e) => notify(e.title, `Today at ${clockText(new Date(`${e.date}T${e.time}`))}`))
+      sfx('chime')
+    }
+    const t = setInterval(check, 1000)
+    return () => clearInterval(t)
+  }, [])
+}
+
+/** Browsers keep sound off until the first click, so saved ambience waits for one. */
+function useAmbience() {
+  const { rain, hum } = store.use((s) => s.room.ambience)
+  useEffect(() => {
+    const apply = () => { setAmbience('rain', rain); setAmbience('hum', hum) }
+    if (navigator.userActivation?.hasBeenActive ?? true) return apply()
+    addEventListener('pointerdown', apply, { once: true })
+    return () => removeEventListener('pointerdown', apply)
+  }, [rain, hum])
+}
+
+function Toast() {
+  const id = session.use((s) => s.toast)
+  const n = session.use((s) => s.notices.find((x) => x.id === id))
+  return (
+    <div className="toast-area" role="status">
+      {n && <button className="toast" onClick={() => session.set((s) => void (s.toast = null))}><strong>{n.title}</strong>{n.body && <span>{n.body}</span>}</button>}
+    </div>
+  )
+}
+
+export function App() {
+  const view = session.use((s) => s.view)
+  const storageOk = session.use((s) => s.storageOk)
+  useReminders()
+  useAmbience()
+  return (
+    <>
+      {view === 'room' && <Room />}
+      {view === 'computer' && <Horizon />}
+      {view === 'vanta' && <Vanta />}
+      {view === 'go' && <PixelGo />}
+      <MediaHost />
+      <Toast />
+      {!storageOk && <p className="storage-warning" role="alert">This browser is not letting AFTERHOURS save. Changes will be lost when you close the tab.</p>}
+    </>
+  )
+}
