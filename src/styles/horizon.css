@@ -134,6 +134,7 @@
 .wave { display: flex; flex-direction: column; } .wave-tabs { display: flex; background: var(--sunk); padding: 5px 8px 0; gap: 2px; flex: none; overflow-x: auto; } .wave-tabs div { display: flex; align-items: center; border-radius: 6px 6px 0 0; min-width: 0; max-width: 190px; } .wave-tabs div.on { background: var(--raised); } .wave-tabs button { padding: 7px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; display: flex; align-items: center; } .wave-tabs > button:hover, .wave-tabs div:not(.on):hover { background: var(--hover); }
 .wave .toolbar form { flex: 1; min-width: 60px; } .wave .toolbar input { width: 100%; border-radius: 18px !important; }
 .wave-page { flex: 1; min-height: 0; position: relative; overflow: auto; } .wave-page iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; } .wave-foot { padding: 5px 14px; font-size: 13px; color: var(--dim); background: var(--sunk); }
+.results { max-width: 720px; margin: 0 auto; padding: 22px 20px 30px; display: grid; gap: 6px; } .results h3 { overflow-wrap: anywhere; } .results > button { display: flex; gap: 14px; padding: 12px; text-align: left; border-radius: 6px; align-items: flex-start; } .results > button:hover { background: var(--hover); } .results img { width: 72px; height: 72px; object-fit: cover; border-radius: 4px; flex: none; background: #fff; } .results > button > span { display: grid; gap: 3px; min-width: 0; } .results b { font-size: 16.5px; font-weight: 650; } .results small { color: var(--dim); } .results span span { line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } .results a { text-decoration: underline; }
 .wave-note { max-width: 46ch; margin: 12% auto 0; padding: 0 20px; display: grid; gap: 14px; justify-items: start; } .wave h3 { font-size: 20px; font-weight: 650; } .wave-home { max-width: 640px; margin: 5% auto 0; padding: 0 20px 20px; } .wave-home > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 14px; } .wave-home > div button { padding: 18px 14px; text-align: left; background: var(--raised); border-radius: 6px; } .wave-home > div button:hover { background: var(--hover); }
 
 .game { position: relative; background: #15122e; display: grid; place-items: center; overflow: hidden; touch-action: none; user-select: none; width: 100%; height: 100%; font-family: var(--pixel); color: #fbe9cc; }
@@ -155,3 +156,5 @@
 
 .task-tray .leave { display: flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--accent); color: #1a1638; font-weight: 650; }
 .horizon:not(.boot) { animation: arrive .35s; }
+
+.video-go { display: flex; gap: 8px; flex-wrap: wrap; }

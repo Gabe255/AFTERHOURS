@@ -24,11 +24,13 @@ export const APPS: Record<AppId, AppInfo> = {
   calendar: { name: 'Calendar', about: 'Plan your days and get reminders.', w: 800, h: 560, view: CalendarApp },
   clock: { name: 'Clock', about: 'Clock, timer and stopwatch.', w: 420, h: 440, view: ClockApp },
   music: { name: 'Music', about: 'Built-in stations, your own files, and links from Spotify, Apple Music and SoundCloud.', w: 780, h: 560, view: Music },
-  video: { name: 'Video', about: 'Your own videos and YouTube links. Also shows on the bedroom TV.', w: 820, h: 620, view: Video },
+  video: { name: 'Video', about: 'Watch your own videos, here and on the bedroom TV, or head to YouTube.', w: 820, h: 620, view: Video },
   library: { name: 'Game Library', about: 'Every game you have, with your progress.', w: 720, h: 500, view: Library },
   designer: { name: 'Room Designer', about: 'Repaint, rearrange and decorate your bedroom.', w: 420, h: 640, view: RoomDesigner },
   bin: { name: 'Recycle Bin', about: 'Deleted files wait here.', w: 640, h: 420, view: Bin, flush: true },
   skybound: { name: 'Skybound', about: 'Climb a chain of floating islands at sunset and gather every star.', w: 1000, h: 620, view: ({ front }) => <GameView game="skybound" device="Horizon OS" active={front} />, game: true, flush: true },
+  biscuit: { name: 'Biscuit Run', about: 'Run, jump and bump biscuit tins as Pim, a red panda with a bakery to open.', w: 1000, h: 620, view: ({ front }) => <GameView game="biscuit" device="Horizon OS" active={front} />, game: true, flush: true },
   blockshift: { name: 'Blockshift', about: 'Slide whole rows and columns to line up colors. No clock, no rush.', w: 1000, h: 620, view: ({ front }) => <GameView game="blockshift" device="Horizon OS" active={front} />, game: true, flush: true },
+  noodle: { name: 'Noodle', about: 'Grow the longest noodle in the bowl.', w: 1000, h: 620, view: ({ front }) => <GameView game="noodle" device="Horizon OS" active={front} />, game: true, flush: true },
 }
 export const SYSTEM: AppId[] = ['files', 'settings', 'store', 'bin']

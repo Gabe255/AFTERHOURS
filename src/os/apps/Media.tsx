@@ -7,7 +7,7 @@ import { notify, session, store } from '../../core/store'
 import { Glyph } from '../icons'
 import type { AppProps } from '../registry'
 
-export function AddLink({ accept, placeholder }: { accept: (t: Track) => boolean; placeholder: string }) {
+function AddLink({ accept, placeholder }: { accept: (t: Track) => boolean; placeholder: string }) {
   const [error, setError] = useState('')
   return (
     <form className="add-link" onSubmit={(e) => {
@@ -80,6 +80,9 @@ export function Music({ front }: AppProps) {
   )
 }
 
+/** Two soundtracks at once is no fun. */
+const pauseForYouTube = () => { if (session.get().playing) toggle() }
+
 export function VideoShelf() {
   const track = session.use((s) => s.track)
   const library = store.use((s) => s.library)
@@ -87,12 +90,14 @@ export function VideoShelf() {
   const clips = playlist('video')
   const links = library.filter((t) => t.kind === 'embed' && t.provider === 'YouTube')
   return <>
-    <AddLink accept={(t) => t.kind === 'embed' && t.provider === 'YouTube'} placeholder="https://www.youtube.com/watch?v=..." />
+    <div className="video-go">
+      <a className="btn primary" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" onClick={pauseForYouTube}>Open YouTube</a>
+      <button className="btn" onClick={() => bring('video/*')}>Import video</button>
+    </div>
     <ul className="rows">
       {clips.map((t) => <Row key={t.id} t={t} now={track?.id === t.id} />)}
       {links.map((t) => <Row key={t.id} t={t} now={track?.id === t.id} onRemove={() => forget(t.id)} />)}
     </ul>
-    <button className="btn" onClick={() => bring('video/*')}>Import video</button>
   </>
 }
 
@@ -101,7 +106,7 @@ export function Video({ front }: AppProps) {
   const on = isVisual(track) && !(track?.kind === 'embed' && track.provider !== 'YouTube')
   return (
     <div className="media">
-      <div className="screen">{on ? <MediaSlot active={front} /> : <p>Import a video or paste a YouTube link. Your own videos also play on the bedroom TV.</p>}</div>
+      <div className="screen">{on ? <MediaSlot active={front} /> : <p>Import a video to watch it here and on the bedroom TV. YouTube opens in its own tab, because it doesn't let other sites show it.</p>}</div>
       <VideoShelf />
     </div>
   )

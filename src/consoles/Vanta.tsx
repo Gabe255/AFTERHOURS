@@ -13,7 +13,9 @@ import { usePadNav } from './usePadNav'
 
 export const GAME_INFO: Record<GameId, { name: string; line: string }> = {
   skybound: { name: 'Skybound', line: 'Climb the floating islands before the sun goes down.' },
+  biscuit: { name: 'Biscuit Run', line: 'Pim the red panda has a bakery to open. Run, bump the tins and mind the burnt buns.' },
   blockshift: { name: 'Blockshift', line: 'Slide rows and columns until the colors line up.' },
+  noodle: { name: 'Noodle', line: 'Grow the longest noodle in the bowl without biting yourself.' },
 }
 export const ALL_GAMES = Object.keys(GAME_INFO) as GameId[]
 export const toRoom = () => session.set((s) => void (s.view = 'room'))

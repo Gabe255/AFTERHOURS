@@ -2,7 +2,7 @@ import { createStore } from './createStore'
 import { loadState, saveState } from './db'
 import type { Track } from './embeds'
 
-export type GameId = 'skybound' | 'blockshift'
+export type GameId = 'skybound' | 'biscuit' | 'blockshift' | 'noodle'
 export type AppId =
   | 'wave' | 'store' | 'files' | 'settings' | 'calculator' | 'notes' | 'calendar'
   | 'clock' | 'music' | 'video' | 'library' | 'designer' | 'bin' | GameId
@@ -47,6 +47,8 @@ export interface State {
   os: {
     dark: boolean; accent: string; wallpaper: string; volume: number; brightness: number
     nightLight: boolean; dnd: boolean; poweredOn: boolean
+    /** Which round of new apps this save has been given. */
+    catalog: number
     installed: AppId[]; pinned: AppId[]; desktop: AppId[]
   }
   files: FileNode[]
@@ -65,7 +67,7 @@ export interface State {
 
 export const ROOTS = ['desktop', 'documents', 'music', 'videos', 'pictures'] as const
 export const OPTIONAL_APPS: AppId[] = [
-  'wave', 'calculator', 'notes', 'calendar', 'clock', 'music', 'video', 'library', 'designer', 'skybound', 'blockshift',
+  'wave', 'calculator', 'notes', 'calendar', 'clock', 'music', 'video', 'library', 'designer', 'skybound', 'biscuit', 'blockshift', 'noodle',
 ]
 
 /** Furniture that starts in the catalog instead of the room. */
@@ -83,8 +85,8 @@ export const defaults = (): State => ({
   os: {
     dark: true, accent: '#f2b56b', wallpaper: 'horizon', volume: 0.6, brightness: 1,
     nightLight: false, dnd: false, poweredOn: false,
-    installed: [...OPTIONAL_APPS], pinned: ['files', 'wave', 'music', 'store', 'library'],
-    desktop: ['files', 'wave', 'music', 'skybound', 'blockshift', 'designer', 'bin'],
+    catalog: 2, installed: [...OPTIONAL_APPS], pinned: ['files', 'wave', 'music', 'store', 'library'],
+    desktop: ['files', 'wave', 'music', 'skybound', 'biscuit', 'blockshift', 'noodle', 'designer', 'bin'],
   },
   files: [{
     id: 'welcome', name: 'Read me first.txt', parent: 'desktop', kind: 'text', at: Date.now(), size: 0,
@@ -113,6 +115,12 @@ export function hydrate(raw: unknown): State {
   const old = (raw as State).room as State['room'] | undefined
   if (old && old.turn === undefined && Array.isArray(old.hidden))
     raw = { ...raw, room: { ...old, hidden: [...old.hidden, ...EXTRAS], ambience: { ...old.ambience, rain: 0.5 } } }
+  // New games arrive ready to play; removing them afterwards sticks.
+  const os = (raw as State).os as State['os'] | undefined
+  if (os && os.catalog === undefined && Array.isArray(os.installed)) {
+    const fresh: AppId[] = ['biscuit', 'noodle']
+    raw = { ...(raw as State), os: { ...os, catalog: 2, installed: [...os.installed, ...fresh], desktop: [...(os.desktop ?? []), ...fresh] } }
+  }
   const out = base as unknown as Record<string, unknown>
   for (const [k, def] of Object.entries(base)) {
     const got = (raw as Record<string, unknown>)[k]

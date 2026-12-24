@@ -6,7 +6,7 @@ export type Pad = Record<Button, boolean>
 const KEYS: Record<string, Button> = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
-  Space: 'a', KeyZ: 'a', KeyX: 'b', KeyK: 'a', KeyL: 'b', Escape: 'start', KeyP: 'start',
+  Space: 'a', KeyZ: 'a', KeyX: 'b', KeyK: 'a', KeyL: 'b', ShiftLeft: 'b', ShiftRight: 'b', Escape: 'start', KeyP: 'start',
 }
 const held = new Set<Button>()
 // A tap can start and end between two frames; keep it until someone has read it.

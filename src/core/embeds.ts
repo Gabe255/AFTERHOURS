@@ -37,23 +37,27 @@ export function parseEmbed(input: string): Embed | null {
   return null
 }
 
-// Sites known to refuse being shown inside another page. Wave sends these to a real tab.
+// Sites known to refuse being shown inside another page. Wave says so and offers a window.
 const REFUSES = [
   'google.com', 'bing.com', 'duckduckgo.com', 'github.com', 'x.com', 'twitter.com', 'facebook.com', 'instagram.com',
   'reddit.com', 'netflix.com', 'amazon.com', 'twitch.tv', 'tiktok.com', 'linkedin.com', 'chatgpt.com', 'claude.ai',
   'discord.com', 'youtube.com', 'spotify.com', 'soundcloud.com', 'apple.com', 'nytimes.com', 'stackoverflow.com',
 ]
-export type Destination = { url: string; mode: 'embed' | 'external' }
+/** For a search, url holds the words themselves. */
+export type Destination = { url: string; mode: 'embed' | 'external' | 'search' }
+export const fullSearch = (words: string) => `https://duckduckgo.com/?q=${encodeURIComponent(words)}`
 
 /** Resolve what was typed in the address bar. Never returns a non-web scheme. */
 export function resolveAddress(input: string): Destination | null {
   const text = input.trim()
   if (!text) return null
   const looksLikeUrl = /^https?:\/\//i.test(text) || (/^[^\s/]+\.[a-z]{2,}([/:?#]|$)/i.test(text) && !/\s/.test(text))
-  if (!looksLikeUrl)
-    return { url: `https://www.google.com/search?q=${encodeURIComponent(text)}`, mode: 'external' }
+  if (!looksLikeUrl) return { url: text, mode: 'search' }
   let u: URL
   try { u = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`) } catch { return null }
+  // Searches meant for an engine that refuses to be framed are answered in Wave instead.
+  const words = /^((www|html)\.)?(google|duckduckgo|bing)\.com$/.test(u.hostname) && u.searchParams.get('q')?.trim()
+  if (words) return { url: words, mode: 'search' }
   const embed = parseEmbed(u.href)
   if (embed) return { url: embed.src, mode: 'embed' }
   if (/^(www\.youtube-nocookie|open\.spotify|w\.soundcloud|embed\.music\.apple)\.com$/.test(u.hostname) && /embed|player|^\/\w\w\//.test(u.pathname))

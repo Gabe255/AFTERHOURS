@@ -11,6 +11,18 @@ const movable = ITEMS.filter((i) => i.w > 0 && !i.on)
 const set = (f: (r: State['room']) => void) => store.set((s) => f(s.room))
 const isMixed = (v: string) => v.startsWith('#')
 
+/** Give a piece a quarter turn about its middle, nudging it over if something is in the way. */
+export function turnPiece(i: Item) {
+  const { room } = store.get()
+  const p = placeOf(room, i)
+  const [a, b] = [sizeOf(i, p.rot), sizeOf(i, p.rot + 1)]
+  const to = clampPlace(i, p.x + (a.w - b.w) / 2, p.y + (a.d - b.d) / 2, (p.rot + 1) % 4)
+  const free = overlaps(room, i, to) ? freePlace(room, i, to) : to
+  if (!free) return notify('No room to turn that', 'Move something out of the way first.')
+  sfx('soft')
+  set((r) => { r.place[i.id] = free; if (i.id === 'cat') r.catSpot = 0 })
+}
+
 export function RoomDesigner() {
   const room = store.use((s) => s.room)
   const picked = session.use((s) => s.picked)
@@ -22,14 +34,6 @@ export function RoomDesigner() {
     if (overlaps(room, i, to)) return false
     set((r) => { r.place[i.id] = to; if (i.id === 'cat') r.catSpot = 0 })
     return true
-  }
-  const spin = (i: Item) => {
-    const p = placeOf(room, i)
-    const to = clampPlace(i, p.x, p.y, (p.rot + 1) % 4)
-    const free = overlaps(room, i, to) ? freePlace(room, i, to) : to
-    if (!free) return notify('No room to turn that', 'Move something out of the way first.')
-    sfx('soft')
-    moveTo(i, free)
   }
   const toggleItem = (id: string) => {
     if (!room.hidden.includes(id)) { if (picked === id) pick(null); return set((r) => void (r.hidden = r.hidden.filter((h) => h !== id).concat(id))) }
@@ -59,10 +63,10 @@ export function RoomDesigner() {
       </section>
       <section>
         <h3>Move things</h3>
-        <p className="muted">Drag furniture in the room or on this plan. With keys, select a piece, move it with the arrows and press R to turn it.</p>
+        <p className="muted">Drag furniture in the room or on this plan. Tap a piece to turn it or put it away. With keys, the arrows move it and R turns it.</p>
         {chosen && (
           <div className="chosen"><strong>{chosen.label}</strong>
-            {!chosen.hung && <button className="btn" onClick={() => spin(chosen)}>Turn</button>}
+            {!chosen.hung && <button className="btn" onClick={() => turnPiece(chosen)}>Turn</button>}
             {chosen.optional && <button className="btn" onClick={() => toggleItem(chosen.id)}>Put away</button>}
           </div>
         )}
@@ -80,7 +84,7 @@ export function RoomDesigner() {
                   className={`plan-item ${i.flat ? 'flat' : ''} ${bad ? 'bad' : ''} ${picked === i.id ? 'picked' : ''}`}
                   onFocus={() => pick(i.id)}
                   onKeyDown={(e) => {
-                    if (e.key === 'r' && !i.hung) return spin(i)
+                    if (e.key === 'r' && !i.hung) { e.stopPropagation(); return turnPiece(i) }
                     const step = { ArrowUp: [0, -4], ArrowDown: [0, 4], ArrowLeft: [-4, 0], ArrowRight: [4, 0] }[e.key]
                     if (!step) return
                     e.preventDefault()

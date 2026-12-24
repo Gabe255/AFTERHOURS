@@ -1,4 +1,5 @@
 import type { GameId } from '../core/store'
+import { pim } from './biscuit'
 
 export const BLOCKS = ['#f2b56b', '#e0708a', '#7f9ae8', '#6fc0a0', '#a678dc', '#f0e4d8']
 const SKY = ['#33306e', '#59408a', '#9a5590', '#dd7f84', '#f8bc84']
@@ -27,6 +28,38 @@ export function cover(g: CanvasRenderingContext2D, id: GameId, w: number, h: num
     island(w * 0.58, h * 0.78 - bob, w * 0.36)
     island(w * 0.52, h * 0.45 + bob, w * 0.14)
     hero(g, Math.round(w * 0.24), Math.round(h * 0.62 + bob - 1), Math.max(1, Math.round(h / 60)), 1, 0)
+    return
+  }
+  if (id === 'biscuit') {
+    const u = h / 100
+    const box = (c: string, x: number, y: number, bw: number, bh: number) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.ceil(bw), Math.ceil(bh)) }
+    ;['#6fc3c8', '#8fd3cc', '#b8e2cc', '#e4eecb'].forEach((c, i) => box(c, 0, (h * i) / 4, w, h / 4))
+    for (let x = 0; x < w; x++) box('#66b08e', x, h * 0.62 - Math.sin((x / w) * 7 + 1) * h * 0.09, 1, h)
+    box('#b8683e', 0, h * 0.82, w, h * 0.18)
+    box('#f6d58a', 0, h * 0.8, w, h * 0.06)
+    for (let i = 0; i < 3; i++) {
+      const [x, y, s] = [w * 0.55 + i * 17 * u, h * 0.3 - (i === 1 ? Math.abs(Math.sin(t * 2)) * 5 * u : 0), 16 * u]
+      box('#204a5c', x, y, s, s)
+      box('#4aa8b4', x + u, y + u, s - 2 * u, s - 2 * u)
+      box('#fff2d8', x + 5 * u, y + 5 * u, 6 * u, 6 * u)
+    }
+    pim(g, Math.round(w * 0.3), Math.round(h * 0.8), Math.max(1, Math.round(h / 34)), 1, Math.floor(t * 5) % 2 ? 1 : 2, false, t * 3)
+    return
+  }
+  if (id === 'noodle') {
+    const box = (c: string, x: number, y: number, bw: number, bh: number) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.ceil(bw), Math.ceil(bh)) }
+    box('#d8584c', 0, 0, w, h)
+    for (let i = 0; i < 9; i++) box('#ffe6b0', (i * w) / 9 + w * 0.02, h * 0.04, w / 16, h * 0.04)
+    box('#e8a850', w * 0.05, h * 0.13, w * 0.9, h * 0.8)
+    const s = h * 0.12
+    for (let i = 0; i < 34; i++) {
+      const [x, y] = [w * 0.14 + (i / 34) * w * 0.58, h * 0.52 + Math.sin(i * 0.36 + t) * h * 0.22]
+      box('#b87830', x, y + s * 0.25, s, s)
+      box('#fff0b8', x, y, s, s)
+      if (i === 33) { box('#2a1a2c', x + s * 0.6, y + s * 0.15, s * 0.2, s * 0.25); box('#2a1a2c', x + s * 0.6, y + s * 0.6, s * 0.2, s * 0.25) }
+    }
+    box('#fffaf0', w * 0.8, h * 0.4, h * 0.17, h * 0.2)
+    box('#f08a2c', w * 0.8 + h * 0.04, h * 0.45, h * 0.09, h * 0.1)
     return
   }
   g.fillStyle = '#241f4a'

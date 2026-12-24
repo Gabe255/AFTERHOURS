@@ -106,29 +106,55 @@ export const ITEMS: Item[] = [
     id: 'shelf', label: 'Bookshelf', action: 'books', hint: 'Take out a book', w: 34, d: 15, x: 20, y: 0,
     build(r, { wood }) {
       const h = 92
-      const spines = [0xc9768f, 0x8fa8e0, 0xf2b56b, 0x7fae9a, 0x8a63b0, 0xd9d3e8, 0xb4584e, 0x4c55a0]
-      r.box(0, 0, 0, 34, 14, h, {
-        ...wooden(wood),
-        back: grain(lighten(wood, -0.2)),
-        left(u, v) {
-          const row = Math.floor(v / 18)
-          const y = v % 18
-          if (u < 2 || u > 31 || y < 2 || v > 89) return y === 0 ? lighten(wood, 0.16) : wood
-          const inner = lighten(wood, -0.62)
-          const b = Math.floor((u - 2) / 3)
-          const seed = rnd(b, row, 7)
-          // One shelf holds a trophy, one a small globe; the rest are books of mixed height.
-          if (row === 1 && b < 4) {
-            const [cx, cy] = [u - 8, y - 10]
-            return cx * cx + cy * cy < 18 ? (cx + cy * 0.6 < 0.5 ? 0x6fa0c8 : 0x5b8a6a) : y > 15 ? 0xb98450 : inner
+      const side = grain(lighten(wood, -0.08))
+      r.box(0, 0, 0, 34, 2, h, { left: lighten(wood, -0.62), back: grain(lighten(wood, -0.2)) }, { edge: false })
+      for (const x of [0, 32]) r.box(x, 0, 0, 2, 14, h, { top: wood, left: lighten(wood, 0.08), right: side, side, back: lighten(wood, -0.2) }, { edge: false })
+      for (let k = 0; k < 6; k++) r.box(2, 0, k * 18, 30, 14, 2, { top: grain(lighten(wood, -0.12)), left: lighten(wood, 0.16) }, { edge: false, cast: false })
+      r.box(0, 0, h - 2, 34, 15, 2, { top: grain(lighten(wood, 0.1)), left: lighten(wood, 0.2), right: side }, { edge: false })
+      // Every book is a real little block: a rounded spine with bands, and page edges on top.
+      const covers = [0xc9566f, 0x5f86d8, 0xf2b56b, 0x5f9a82, 0x8a63b0, 0xe6dcc4, 0xb4483e, 0x3f4a94, 0x2f7f7a, 0xd9849a]
+      const book = (x: number, y: number, z: number, w: number, tall: number, k: number) => {
+        const c = covers[Math.floor(rnd(k, 3) * covers.length)]
+        const foil = c === 0xe6dcc4 ? 0x8a4a4a : 0xffe2a0
+        const style = Math.floor(rnd(k, 4) * 4)
+        r.box(x, y, z, w, 9, tall, {
+          top: (u, v) => (u === 0 || u === w - 1 || v === 8 ? c : (u + v) % 3 ? 0xf6ecd6 : 0xdccbaa),
+          left(u, v) {
+            if (style === 0 && (v === 2 || v === 4)) return foil
+            if (style === 1 && v > 2 && v < 6 && u > 0 && u < w - 1) return foil
+            if (style === 2 && (v === 2 || v === tall - 3)) return foil
+            if (style === 3 && u === Math.floor(w / 2) && v > 2 && v < tall - 4) return foil
+            return u === 0 ? lighten(c, 0.28) : u === w - 1 && w > 2 ? lighten(c, -0.35) : c
+          },
+          right: lighten(c, -0.2),
+        }, { edge: false, cast: false })
+      }
+      for (let row = 0; row < 5; row++) {
+        const z = row * 18 + 2
+        let x = 2
+        const end = row === 1 ? 21 : 32
+        if (row === 3) { // a trophy
+          r.box(4, 5, z, 6, 6, 2, 0x5a3a34, { cast: false })
+          r.cone(7, 8, z + 2, 1, 1, 3, 0xe0a848, 0xe0a848, { cast: false })
+          r.cone(7, 8, z + 5, 1.5, 3.5, 5, 0xf2c46b, 0xffe2a0, { cast: false })
+          x = 13
+        }
+        for (let k = row * 20; x < end; k++) {
+          // Now and then a few lie flat, or there is a gap.
+          if (rnd(k, 9) > 0.86 && end - x > 9) {
+            for (let n = 0; n < 3; n++) { const c = covers[Math.floor(rnd(k, n, 5) * covers.length)]; r.box(x + (n === 1 ? 1 : 0), 4, z + n * 3, 8, 9, 3, { top: lighten(c, 0.1), left: (u, v) => (v === 1 && u > 0 && u < 7 ? 0xf6ecd6 : c), right: lighten(c, -0.2) }, { edge: false, cast: false }) }
+            x += 9
+            continue
           }
-          if (row === 3 && b > 5) return (y > 5 && y < 12 && Math.abs(u - 26) < 4 - Math.max(0, y - 9)) || (y >= 12 && Math.abs(u - 26) < 2) ? 0xf2c46b : inner
-          if (seed < 0.1 || y < 4 + seed * 6) return inner
-          const c = spines[Math.floor(rnd(b, row, 2) * spines.length)]
-          const at = (u - 2) % 3
-          return y === 8 + (b % 3) && at < 2 ? lighten(c, 0.45) : at === 2 ? lighten(c, -0.4) : c
-        },
-      })
+          const w = Math.min(end - x, 2 + Math.floor(rnd(k, 1) * 3))
+          if (w > 1) book(x, 3 + Math.floor(rnd(k, 6) * 2), z, w, 9 + Math.floor(rnd(k, 2) * 6), k)
+          x += Math.max(1, w)
+        }
+        if (row === 1) { // a globe
+          r.cone(27, 8, z, 3, 1, 3, 0xb98450, 0xb98450, { cast: false })
+          r.ball(27, 8, z + 8, 4.5, 4.5, 4.5, (u, v) => (rnd(Math.floor(u / 26), Math.floor(v / 30), 4) > 0.55 ? 0x7fae7a : 0x5f98c8), { cast: false })
+        }
+      }
       r.box(4, 3, h, 9, 8, 7, 0xd8c7b4)
       leaf(r, 8, 7, h + 11, 7, 0x4f8a66)
       leaf(r, 13, 9, h + 8, 5, 0x5f9c70)
@@ -686,10 +712,10 @@ function decor(r: Raster, c: Ctx) {
 }
 
 /** Darken each object's outer pixels wherever something well behind it shows past the edge. */
-function outline(r: Raster) {
+function outline(r: Raster, only = 0) {
   const edge: number[] = []
   for (let i = RW; i < r.id.length - RW; i++) {
-    if (!r.id[i] || r.surf[i] || r.glow[i]) continue
+    if (!r.id[i] || (only && r.id[i] !== only) || r.surf[i] || r.glow[i]) continue
     if ([i - 1, i + 1, i - RW, i + RW].some((j) => r.id[j] !== r.id[i] && r.depth[j] < r.depth[i] - 3)) edge.push(i)
   }
   for (const i of edge) r.color[i] = lighten(r.color[i], -0.5)
@@ -718,6 +744,21 @@ export function buildRoom(room: RoomState): Raster {
   }
   outline(r)
   return r
+}
+
+/** Repaint a few lamps on a finished picture. Nothing moves, so they land on the same pixels. */
+export function relamp(r: Raster, room: RoomState, ids: string[]) {
+  const c: Ctx = { wood: pick('wood', room.wood), rug: pick('rug', room.rug), bed: pick('bed', room.bed), curtain: pick('curtain', room.curtain), led: hex(room.led), room }
+  const n = r.casters.length
+  ITEMS.forEach((item, i) => {
+    if (!ids.includes(item.id) || room.hidden.includes(item.id)) return
+    const p = placeOf(room, item)
+    r.current = i + 1
+    Object.assign(r, { ox: p.x, oy: p.y, spin: p.rot, fw: item.w, fd: item.d })
+    item.build(r, c)
+    outline(r, i + 1)
+  })
+  r.casters.length = n
 }
 
 export function itemAt(r: Raster, x: number, y: number): Thing | null {

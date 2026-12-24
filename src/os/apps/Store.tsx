@@ -34,7 +34,7 @@ export function Store() {
 export function Library() {
   const installed = store.use((s) => s.os.installed)
   const { saves, recent } = store.use((s) => s.games)
-  const games = (['skybound', 'blockshift'] as GameId[]).filter((g) => installed.includes(g))
+  const games = OPTIONAL_APPS.filter((a): a is GameId => !!APPS[a].game).filter((g) => installed.includes(g))
   return (
     <div className="library">
       {!games.length && <p className="empty">No games installed. <button className="btn" onClick={() => openApp('store')}>Open App Store</button></p>}

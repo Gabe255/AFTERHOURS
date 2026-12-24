@@ -3,18 +3,25 @@ import { sfx } from '../core/audio'
 import { BUTTONS, listenKeys, readPad, type Pad } from '../core/input'
 import { store, type GameId } from '../core/store'
 import { usePadNav } from '../consoles/usePadNav'
+import { GAME_INFO } from '../consoles/Vanta'
+import { biscuit } from './biscuit'
 import { blockshift } from './blockshift'
+import { noodle } from './noodle'
 import { skybound } from './skybound'
 import { DPad, PadButton } from './TouchPad'
 import { GH, GW, type Game, type Play } from './types'
 
-const GAMES: Record<GameId, (save: unknown, play: Play) => Game> = { skybound, blockshift }
+const GAMES: Record<GameId, (save: unknown, play: Play) => Game> = { skybound, biscuit, blockshift, noodle }
 const HELP: Record<GameId, string> = {
   skybound: 'Arrows or A and D to run, Space to jump. Hold it to jump higher. Esc pauses.',
+  biscuit: 'Arrows or A and D to move, Space to jump, hold Shift or X to run. Land on trouble, bump tins from below.',
+  noodle: 'Steer with the arrows. The edges join up, so only your own tail can stop you.',
   blockshift: 'Drag a row or column to slide it. With keys, move with the arrows and hold Space while pressing one to slide. Line up three.',
 }
 const TOUCH_HELP: Record<GameId, string> = {
   skybound: 'Run with the pad and jump with the button. Hold it to jump higher.',
+  biscuit: 'Hold Run for speed and longer jumps. Land on trouble, bump tins from below.',
+  noodle: 'Swipe or use the pad to steer. Only your own tail can stop you.',
   blockshift: 'Drag a row or column to slide it. Line up three.',
 }
 const play: Play = (n, p) => { if (store.get().games.sound) sfx(n, p) }
@@ -121,10 +128,10 @@ export function GameView({ game: id, device, active, exit, pads = true }: { game
   const choose = (run: () => void) => { run(); save(); setPaused(false) }
   return (
     <div ref={root} className={`game ${id}`}>
-      <canvas ref={canvas} width={GW} height={GH} tabIndex={0} aria-label={`${id === 'skybound' ? 'Skybound' : 'Blockshift'}. ${HELP[id]}`} />
+      <canvas ref={canvas} width={GW} height={GH} tabIndex={0} aria-label={`${GAME_INFO[id].name}. ${HELP[id]}`} />
       <div className="game-hud">{hud.map((h) => <span key={h}>{h}</span>)}<button onClick={() => setPaused(true)}>Pause</button></div>
       {help && running && <p className="game-help">{(matchMedia('(pointer: coarse)').matches ? TOUCH_HELP : HELP)[id]}</p>}
-      {pads && running && id === 'skybound' && <div className="game-touch"><DPad /><PadButton b="a" label="Jump" /></div>}
+      {pads && running && id !== 'blockshift' && <div className="game-touch"><DPad />{id !== 'noodle' && <div>{id === 'biscuit' && <PadButton b="b" label="Run" />}<PadButton b="a" label="Jump" /></div>}</div>}
       {!active && !paused && <div className="game-over"><p>Paused. Select this window to continue.</p></div>}
       {paused && (
         <div className="game-over" ref={pauseMenu} role="dialog" aria-label="Paused">

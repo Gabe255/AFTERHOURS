@@ -6,12 +6,12 @@ import { getBlob } from '../core/db'
 import { importFiles, pickFiles } from '../core/files'
 import { clockText, daylight, goldenHour, roomHour } from '../core/time'
 import { cover } from '../games/covers'
-import { RoomDesigner } from '../os/apps/Designer'
+import { RoomDesigner, turnPiece } from '../os/apps/Designer'
 import { BOOKS } from './books'
 import { floorAt, hex, project, Raster, RH, RW, rnd, shade } from './render'
-import { buildRoom, catSpots, clampPlace, FISH, freePlace, isDry, itemAt, itemById, MONITOR, overlaps, PALETTES, PHOTO, placeOf, POSTERS, roomLights, sizeOf, spot, SURF, thingsToDo, TV, type Action, type Place, type Thing } from './scene'
-import { paintSky } from './sky'
-import { spin } from './spin'
+import { buildRoom, catSpots, clampPlace, FISH, freePlace, isDry, itemAt, itemById, MONITOR, overlaps, PALETTES, PHOTO, placeOf, POSTERS, relamp, roomLights, sizeOf, spot, SURF, thingsToDo, TV, type Action, type Place, type Thing } from './scene'
+import { crossing, paintOrb, paintSky } from './sky'
+import { sort, spin } from './spin'
 import { wallpaperCanvas } from './wallpapers'
 
 const canvas = (w: number, h: number) => {
@@ -78,22 +78,35 @@ const FLICKER = [0.8, 1, 1.18]
 const flicker = (t: number) => Math.floor(((Math.sin(t * 3.1) + Math.sin(t * 7.7) * 0.6 + Math.sin(t * 1.3)) / 5.2 + 0.5) * 2.99)
 
 /** The room as seen from one side, with the light already worked out. */
-interface View { raster: Raster; ao: Float32Array; maps: Map<string, Float32Array>; live: number[]; lits: Map<string, ImageData> }
+interface View { room: State['room']; shape: string; raster: Raster; ao: Float32Array; maps: Map<string, Float32Array>; live: number[]; lits: Map<string, ImageData> }
+/** Changes that move nothing and repaint nothing. */
+const QUIET: (keyof State['room'])[] = ['time', 'rain', 'ambience', 'welcomed', 'liveWeather', 'photo', 'turn']
 /** Built in small pieces, so the other sides can be got ready between frames. */
-function* buildView(room: State['room']): Generator<void, View> {
-  const raster = buildRoom(room)
-  yield
-  const ao = raster.occlusion()
-  const maps = new Map<string, Float32Array>()
-  for (const l of roomLights(room)) { yield; maps.set(l.key, raster.lightMap(l.light)) }
+function* buildView(room: State['room'], old?: View): Generator<void, View> {
+  // Only switched some lamps? Repaint just those.
+  const lampsOnly = old && old.room.turn === room.turn && (Object.keys(room) as (keyof State['room'])[]).every((k) => k === 'lamps' || QUIET.includes(k) || room[k] === old.room[k])
+  if (lampsOnly) relamp(old.raster, room, Object.keys({ ...old.room.lamps, ...room.lamps }).filter((k) => old.room.lamps[k] !== room.lamps[k]))
+  const raster = lampsOnly ? old.raster : buildRoom(room)
+  // Colors and switches leave shadows where they were, and shadows are the slow part.
+  const { place, hidden, doorOpen, plant, catSpot, curtainsClosed, book } = room
+  const shape = JSON.stringify([place, hidden, doorOpen, plant, isDry(room), catSpot, curtainsClosed, book])
+  const same = old?.shape === shape ? old : null
+  if (!same) yield
+  const ao = same?.ao ?? raster.occlusion()
+  const maps = same?.maps ?? new Map<string, Float32Array>()
+  if (!same) for (const l of roomLights(room)) { yield; maps.set(l.key, raster.lightMap(l.light)) }
   const live: number[] = []
   raster.surf.forEach((s, i) => { if (s) live.push(i) })
-  return { raster, ao, maps, live, lits: new Map() }
+  if (!same) yield
+  sort(raster)
+  return { room, shape, raster, ao, maps, live, lits: new Map() }
 }
 
 /** Everything drawn, kept outside React: it repaints 15 times a second. */
 class RoomPainter {
   views: (View | undefined)[] = []
+  /** The pictures from before the last change, shown until new ones are ready. */
+  old: (View | undefined)[] = []
   jobs: (ReturnType<typeof buildView> | undefined)[] = []
   frame = new ImageData(RW, RH)
   /** Angle in quarter turns while the room is being turned; null when it stands still. */
@@ -101,6 +114,9 @@ class RoomPainter {
   shots = new Map<number, ImageData>()
   roomCanvas = canvas(RW, RH)
   sky?: HTMLCanvasElement
+  /** Where the skyline starts, and each window's view before the sun or moon goes in. */
+  open: number[] = []
+  panes: { img: ImageData; open: number[] }[] = []
   skyKey = ''
   settled = 0
   windows = [canvas(68, 64), canvas(54, 56)]
@@ -114,13 +130,13 @@ class RoomPainter {
   bits: Bit[] = []
   built?: State['room']
 
-  get raster() { return this.views[this.built?.turn ?? 0]?.raster }
+  get raster() { const turn = this.built?.turn ?? 0; return (this.views[turn] ?? this.old[turn])?.raster }
 
   /** Work on one side for a few milliseconds, or until it is done. */
   prepare(turn: number, budget = Infinity) {
     const end = performance.now() + budget
     while (!this.views[turn]) {
-      const step = (this.jobs[turn] ??= buildView({ ...this.built!, turn })).next()
+      const step = (this.jobs[turn] ??= buildView({ ...this.built!, turn }, this.old[turn])).next()
       if (step.done) { this.views[turn] = step.value; this.jobs[turn] = undefined }
       if (performance.now() > end) break
     }
@@ -247,8 +263,8 @@ class RoomPainter {
     // Moving furniture means new pictures of every side; turning the room does not.
     if (this.built !== room) {
       const b = this.built
-      const same = b && (Object.keys(room) as (keyof State['room'])[]).every((k) => ['time', 'rain', 'ambience', 'welcomed', 'liveWeather', 'photo', 'turn'].includes(k) || room[k] === b[k])
-      if (!same) { this.views = []; this.jobs = []; this.settled = t }
+      const same = b && (Object.keys(room) as (keyof State['room'])[]).every((k) => QUIET.includes(k) || room[k] === b[k])
+      if (!same) { this.old = [0, 1, 2, 3].map((n) => this.views[n] ?? this.old[n]); this.views = []; this.jobs = []; this.settled = t }
       this.built = room
     }
     const tvOn = this.paintTv(t)
@@ -258,15 +274,21 @@ class RoomPainter {
       this.skyKey = skyKey
       this.sky = canvas(vw, vh)
       const img = new ImageData(vw, vh)
-      paintSky(img, hour, room.rain, 0, Math.min(70, vh * 0.2))
+      this.open = paintSky(img, hour, room.rain, 0, Math.min(70, vh * 0.2))
       this.sky.getContext('2d')!.putImageData(img, 0, 0)
-      this.windows.forEach((w, i) => {
-        const wi = new ImageData(w.width, w.height)
-        paintSky(wi, hour, room.rain, i + 1, 30)
-        w.getContext('2d')!.putImageData(wi, 0, 0)
+      this.panes = this.windows.map((w, i) => {
+        const img = new ImageData(w.width, w.height)
+        return { img, open: paintSky(img, hour, room.rain, i + 1, 30) }
       })
     }
     g.drawImage(this.sky!, 0, 0)
+    const across = still() ? 0.72 : crossing(room.time, hour)
+    paintOrb(g, this.open, hour, room.rain, across, Math.min(vw, vh) * 0.05)
+    this.windows.forEach((w, i) => {
+      const wg = w.getContext('2d')!
+      wg.putImageData(this.panes[i].img, 0, 0)
+      paintOrb(wg, this.panes[i].open, hour, room.rain, across, 7)
+    })
     const drop = daylight(hour) > 0.5 ? 'rgba(232,240,255,.5)' : 'rgba(143,168,224,.38)'
     if (room.rain) {
       g.fillStyle = drop
@@ -280,7 +302,7 @@ class RoomPainter {
     this.paintMonitor(s, t)
     this.paintPhoto(room.photo)
     const picture = (view: View) => {
-      this.compose(view, this.lit(view, room, hour, tvOn, s.os.poweredOn, flame).data, s, t)
+      this.compose(view, this.lit(view, room, hour, tvOn, s.os.poweredOn, this.angle === null ? flame : 1).data, s, t)
       return view
     }
     const rc = this.roomCanvas.getContext('2d')!
@@ -291,7 +313,7 @@ class RoomPainter {
       for (const n of [near, far]) {
         const turn = ((n % 4) + 4) % 4
         // Carry on with the sides we have while the next one is finished off.
-        const view = this.shots.size ? this.prepare(turn, 7) : this.prepare(turn, n === near ? Infinity : 7)
+        const view = this.prepare(turn, this.shots.size || this.old[turn] || n !== near ? 7 : Infinity) ?? this.old[turn]
         if (!view) continue
         if (!this.shots.has(turn)) { picture(view); this.shots.set(turn, new ImageData(new Uint8ClampedArray(this.frame.data), RW, RH)) }
         shots.push({ raster: view.raster, pixels: this.shots.get(turn)!.data })
@@ -299,7 +321,7 @@ class RoomPainter {
       // The other two sides fill in what furniture hides from these, one new picture a frame.
       for (const n of [near + 2, near * 2 - far]) {
         const turn = ((n % 4) + 4) % 4
-        const view = this.views[turn]
+        const view = this.views[turn] ?? this.old[turn]
         if (!view || shots.length < 2) continue
         const had = this.shots.get(turn)
         if (had) { shots.push({ raster: view.raster, pixels: had.data }); continue }
@@ -308,17 +330,23 @@ class RoomPainter {
         break
       }
       // Quick spins can arrive before their picture does; any side is better than none.
-      if (!shots.length) for (const [turn, img] of this.shots) shots.push({ raster: this.views[turn]!.raster, pixels: img.data })
+      if (!shots.length) for (const [turn, img] of this.shots) shots.push({ raster: (this.views[turn] ?? this.old[turn])!.raster, pixels: img.data })
       spin(shots, this.angle, this.frame.data)
       rc.putImageData(this.frame, 0, 0)
       g.drawImage(this.roomCanvas, rx, ry)
       return
     }
     this.shots.clear()
-    const view = picture(this.prepare(room.turn)!)
+    const view = picture(this.prepare(room.turn, this.old[room.turn] && !still() ? 45 : Infinity) ?? this.old[room.turn]!)
     const r = view.raster
     // With nothing else going on, get the sides next door ready to turn to.
     if (t - this.settled > 0.6) for (const n of [1, 3, 2]) if (!this.views[(room.turn + n) % 4]) { this.prepare((room.turn + n) % 4, 8); break }
+    // Then light them, one a frame, so a turn starts at once.
+    if (this.views.filter(Boolean).length === 4) for (const v of this.views) {
+      const had = v!.lits.size
+      this.lit(v!, room, hour, tvOn, s.os.poweredOn, 1)
+      if (v!.lits.size !== had) break
+    }
     if (this.hover) {
       const id = r.id
       const same = (i: number) => id[i] === this.hover || (id[i] >= 200 && this.hover! >= 200)
@@ -432,17 +460,25 @@ const nextOf = <T,>(list: T[], now: T) => list[(list.indexOf(now) + 1) % list.le
 function Book({ id, close }: { id: string; close: () => void }) {
   const [page, setPage] = useState(0)
   const book = BOOKS.find((b) => b.id === id) ?? BOOKS[0]
+  const sides = [null, ...book.pages, ...(book.pages.length % 2 ? [] : [''])]
   const turn = (by: number) => { sfx('page'); setPage(page + by) }
+  const last = page + 2 >= sides.length
   return (
     <div className="book" role="dialog" aria-label={book.title} style={{ '--cover': book.color } as CSSProperties} onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <h2>{book.title}</h2>
-      <p>{book.pages[page]}</p>
+      <i className="ribbon" aria-hidden="true" />
+      <div className="leaves" key={page}>
+        {sides.slice(page, page + 2).map((text, i) => (
+          <section key={i}>
+            {text === null ? <div className="book-title"><i aria-hidden="true" /><h2>{book.title}</h2><i aria-hidden="true" /></div> : text ? <p>{text}</p> : <p className="fin">The end</p>}
+            <small>{text === null ? '' : page + i}</small>
+          </section>
+        ))}
+      </div>
       <footer>
-        <button disabled={!page} onClick={() => turn(-1)}>Back a page</button>
-        <span>{page + 1} of {book.pages.length}</span>
-        {page < book.pages.length - 1 ? <button autoFocus onClick={() => turn(1)}>Next page</button> : <button autoFocus onClick={close}>Put it back</button>}
+        <button disabled={!page} onClick={() => turn(-2)}>Back a page</button>
+        {!last && <button className="book-close" onClick={close}>Put it back</button>}
+        {last ? <button autoFocus onClick={close}>Put it back</button> : <button autoFocus onClick={() => turn(2)}>Next page</button>}
       </footer>
-      {page < book.pages.length - 1 && <button className="book-close" onClick={close}>Put it back</button>}
     </div>
   )
 }
@@ -458,7 +494,7 @@ export function Room() {
   const [decorating, setDecorating] = useState(false)
   const busy = useRef(false)
   const pets = useRef(0)
-  const press = useRef<{ x: number; y: number; id?: string; dx: number; dy: number; moved: boolean; from?: number; lastX: number; at: number; speed: number } | null>(null)
+  const press = useRef<{ x: number; y: number; id?: string; dx: number; dy: number; moved: boolean; from?: number; grabbed?: number; lastX: number; at: number; speed: number } | null>(null)
   const room = store.use((s) => s.room)
   const picked = session.use((s) => s.picked)
   const { track, playing } = session.use((s) => s)
@@ -484,7 +520,7 @@ export function Room() {
     const slow = still()
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop)
-      if (now - last < (painter.current!.angle !== null ? 0 : slow ? 1000 : 62)) return
+      if (now - last < (painter.current!.angle !== null ? 0 : slow ? 250 : 62)) return
       last = now
       painter.current!.draw(g, c.width, c.height, geo.current.rx, geo.current.ry, slow ? 3 : now / 1000)
     }
@@ -530,18 +566,24 @@ export function Room() {
 
   /** Ease from the current angle to a whole turn, then stand still there. */
   const glide = useRef(0)
+  /** Where the room is gliding to, while it is. */
+  const heading = useRef<number | null>(null)
+  const land = useRef<() => void>(() => {})
   const settle = (target: number, then?: () => void) => {
     const p = painter.current!
+    cancelAnimationFrame(glide.current)
     const from = p.angle ?? store.get().room.turn
     const done = () => {
       set((r) => void (r.turn = ((target % 4) + 4) % 4))
       p.angle = null
-      busy.current = false
+      cancelAnimationFrame(glide.current)
+      heading.current = null
       then?.()
     }
     if (still()) return done()
-    busy.current = true
-    const ms = 260 + Math.min(2, Math.abs(target - from)) * 420
+    heading.current = target
+    land.current = done
+    const ms = 180 + Math.min(2, Math.abs(target - from)) * 280
     let start = 0
     const step = (now: number) => {
       start ||= now
@@ -558,15 +600,16 @@ export function Room() {
     sfx('turn')
     setLabel(null)
     setSaid(null)
-    settle(store.get().room.turn + by)
+    // Pressing again before it stops carries on round.
+    settle((heading.current ?? store.get().room.turn) + by)
   }
 
   const enter = (view: 'computer' | 'vanta' | 'go', id: string) => {
     if (busy.current) return
     const go = () => session.set((s) => void (s.view = view))
     if (still()) return go()
-    busy.current = true
     setLabel(null)
+    if (heading.current !== null) land.current()
     const now = store.get().room
     const rot = placeOf(now, itemById(id)!).rot
     // Screens only show on two of the four sides; walk round to one of them first.
@@ -589,7 +632,7 @@ export function Room() {
       w.style.transformOrigin = '0 0'
       const ease = (k: number) => k * k * (3 - 2 * k)
       const steps = Array.from({ length: 13 }, (_, i) => ease(i / 12))
-      w.animate(steps.map((k) => ({ transform: to(k, s ** k), opacity: 1 })), { duration: 1050, fill: 'forwards' }).onfinish = go
+      w.animate(steps.map((k) => ({ transform: to(k, s ** k), opacity: 1 })), { duration: 850, fill: 'forwards' }).onfinish = go
     }
     if (!away) return zoom()
     // Go round the short way to whichever good side is nearer.
@@ -689,7 +732,12 @@ export function Room() {
   const down = (e: React.PointerEvent) => {
     if (busy.current) return
     press.current = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, moved: false, lastX: e.clientX, at: e.timeStamp, speed: 0 }
-    if (!decorating) return
+    // Catch the room while it is still turning.
+    if (heading.current !== null) {
+      cancelAnimationFrame(glide.current)
+      press.current.grabbed = painter.current!.angle ?? heading.current
+    }
+    if (!decorating || press.current.grabbed !== undefined) return
     const f = find(e, 3, true)
     let i = f && itemById(f.it.id)
     if (i?.on) i = itemById(i.on)
@@ -703,7 +751,8 @@ export function Room() {
   }
   const move = (e: React.PointerEvent) => {
     const p = press.current
-    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) p.moved = true
+    // A finger or a hurried click wobbles; only a real pull counts as a drag.
+    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > (e.pointerType === 'mouse' ? 10 : 16)) p.moved = true
     if (p?.id && p.moved) {
       const { i, place, bad } = dragTo(e)
       painter.current!.ghost = { id: i.id, place, bad }
@@ -711,7 +760,7 @@ export function Room() {
     if (p && !p.id && p.moved && !still()) {
       // The room follows the finger: about half its width is a quarter turn.
       if (p.from === undefined) {
-        p.from = room.turn
+        p.from = p.grabbed ?? room.turn
         p.x = e.clientX
         painter.current!.hover = null
         setLabel(null)
@@ -743,30 +792,37 @@ export function Room() {
       // A flick carries on round, but by no more than one more side.
       const flick = e.timeStamp - p.at < 80 ? Math.max(-0.7, Math.min(0.7, (p.speed * 260) / turnWidth())) : 0
       settle(Math.round((angle ?? p.from) + flick))
+    } else if (p.grabbed !== undefined) {
+      // Tapped as it was stopping: finish now, so the tap lands. Too far off, and it just carries on.
+      if (Math.abs(p.grabbed - heading.current!) < 0.12) land.current()
+      else { p.moved = true; settle(heading.current!) }
     } else if (!p.id && Math.abs(dx) > 60) rotate(dx > 0 ? 1 : -1)
   }
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest?.('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return
+      const piece = decorating && picked ? itemById(picked) : undefined
+      if (e.key === 'r' && piece && !piece.hung) turnPiece(piece)
       if (e.key === 'q' || e.key === 'e') rotate(e.key === 'q' ? -1 : 1)
     }
     addEventListener('keydown', on)
     return () => removeEventListener('keydown', on)
   }) // no list: rotate is remade each render
 
+  const chosen = decorating && picked && !room.hidden.includes(picked) ? itemById(picked) : undefined
   const lampsOn = Object.values(room.lamps).some(Boolean)
   const allOff = !lampsOn && !room.ledOn
   return (
     <main className="room">
       <div ref={wrap} className="room-stage">
         <canvas ref={ref} aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up}
-          onPointerCancel={() => { const p = press.current; press.current = null; if (p?.from !== undefined) settle(p.from) }}
+          onPointerCancel={() => { const p = press.current; press.current = null; if (p?.from !== undefined || p?.grabbed !== undefined) settle(Math.round(painter.current!.angle ?? room.turn)) }}
           onPointerLeave={() => { painter.current!.hover = null; setLabel(null) }}
           onClick={(e) => {
             const p = press.current
             press.current = null
-            if (decorating || p?.moved) return
+            if (decorating || !p || p.moved) return
             const f = find(e, 5)
             if (f) act(f.it.action!)
           }} />
@@ -807,6 +863,13 @@ export function Room() {
             <button onClick={() => { setLabel(null); setDecorating(true) }}>Decorate</button>
           </div>
         </nav>
+      )}
+      {chosen && (
+        <div className="piece-bar" role="group" aria-label={chosen.label}>
+          <strong>{chosen.label}</strong>
+          {chosen.hung ? <span>Slides along the wall</span> : <button onClick={() => turnPiece(chosen)}>↻ Turn</button>}
+          {chosen.optional && <button onClick={() => { sfx('soft'); set((r) => void r.hidden.push(chosen.id)) }}>Put away</button>}
+        </div>
       )}
       {decorating && (
         <aside className="decorate" aria-label="Decorate" style={{ '--accent': '#f2b56b' } as CSSProperties}>
