@@ -1,7 +1,7 @@
 import type { Track } from './embeds'
 
 export interface Movie { title: string; about: string; poster: string; track: Track }
-const short = (id: string, title: string, about: string): Movie => ({
+const tube = (id: string, title: string, about: string): Movie => ({
   title, about, poster: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
   track: { id: `https://www.youtube-nocookie.com/embed/${id}`, kind: 'embed', provider: 'YouTube', src: `https://www.youtube-nocookie.com/embed/${id}`, height: 0, title },
 })
@@ -10,11 +10,22 @@ const film = (id: string, title: string, about: string): Movie => ({
   track: { id: `https://archive.org/embed/${encodeURIComponent(id)}`, kind: 'embed', provider: 'Internet Archive', src: `https://archive.org/embed/${encodeURIComponent(id)}`, height: 0, title },
 })
 
+/** Full films that studios put up free on their own verified YouTube channels, and allow on other sites. YouTube may show ads, and some countries miss some films. */
+export const NEWER = [
+  tube('UsrbNtUgEaY', 'Prospect', '2018, sci-fi with Pedro Pascal'), tube('57YMa7kaZCA', 'The Contract', '2006, action with Morgan Freeman'), tube('AZj3Is6Upng', 'Halo 4: Forward Unto Dawn', '2012, sci-fi action'),
+  tube('ra0vF8YSvps', 'Rendel: Dark Vengeance', '2017, superhero'), tube('B7HM7XnSx5o', 'Killing Season', '2013, action with Robert De Niro'), tube('TWMrLsmoPM8', 'The Illusionist', '2006, magic and mystery'),
+  tube('1Ioc7q_26tE', 'Howl', '2015, werewolves on a train'), tube('yufwlqOVufY', 'Edge of Extinction', 'Survival sci-fi'), tube('a7Wbgp3KwdI', 'Elliot: The Littlest Reindeer', '2018, animated'),
+  tube('_YCLxSHVwLA', 'Puncture', '2011, drama with Chris Evans'), tube('ArEnBmZgpxo', 'Day of the Dead', '2008, zombies'), tube('3Eh7dVNKWNU', 'Marvelous and the Black Hole', '2021, comedy'),
+  tube('m2EDg4_YUEs', 'Ultimate Justice', 'Martial arts action'), tube('zq8TuNWFl4g', 'Transsiberian', '2008, train thriller'), tube('UTCQHKLleAc', 'Behemoth', '2011, giant monster'),
+  tube('nW1pVutjpt4', 'Hillwalkers', 'Survival thriller'), tube('lUsbhHisRj0', 'Blood and Money', '2020, crime thriller'), tube('_9uzCpsANQs', 'Lair', '2021, horror'),
+  tube('73X2Dru7cWU', "We've Forgotten More Than We Ever Knew", 'After the end of the world'), tube('bopJV_Xk_Ls', "A Birder's Guide to Everything", '2013, comedy'), tube('pR2HPLfxh9c', 'Grizzly Rage', '2007, angry bear'),
+  tube('ltlbPX20tr0', 'A Little Trip to Heaven', '2005, mystery'), tube('xiLnAGs7yj8', 'Fong Sai Yuk', '1993, kung fu with Jet Li'), tube('cm2FbJE2wsQ', 'The Lawnmower Man', '1992, sci-fi with Pierce Brosnan'),
+]
 /** Blender's open films, from its own channels. */
 export const SHORTS = [
-  short('_cMxraX_5RE', 'Sprite Fright', 'Spooky comedy'), short('u9lj-c29dxI', 'Wing It!', 'Cartoon chaos'), short('aqz-KE-bpKQ', 'Big Buck Bunny', 'Cartoon'),
-  short('WhWc3b3KhnY', 'Spring', 'Fantasy'), short('UXqq0ZvbOnk', 'Charge', 'Action'), short('mN0zPOpADL4', 'Agent 327', 'Spy comedy'),
-  short('eRsGyueVLvQ', 'Sintel', 'Fantasy'), short('R6MlUcmOul8', 'Tears of Steel', 'Sci-fi'), short('PVGeM40dABA', 'Coffee Run', 'Cartoon'), short('Y-rmzh0PI3c', 'Cosmos Laundromat', 'Strange adventure'),
+  tube('_cMxraX_5RE', 'Sprite Fright', 'Spooky comedy'), tube('u9lj-c29dxI', 'Wing It!', 'Cartoon chaos'), tube('aqz-KE-bpKQ', 'Big Buck Bunny', 'Cartoon'),
+  tube('WhWc3b3KhnY', 'Spring', 'Fantasy'), tube('UXqq0ZvbOnk', 'Charge', 'Action'), tube('mN0zPOpADL4', 'Agent 327', 'Spy comedy'),
+  tube('eRsGyueVLvQ', 'Sintel', 'Fantasy'), tube('R6MlUcmOul8', 'Tears of Steel', 'Sci-fi'), tube('PVGeM40dABA', 'Coffee Run', 'Cartoon'), tube('Y-rmzh0PI3c', 'Cosmos Laundromat', 'Strange adventure'),
 ]
 /** Full films in the public domain. */
 export const FILMS = [

@@ -242,7 +242,7 @@ test('you can go out, visit every shop and come home', async ({ page }) => {
   await btn(page, 'Back to town').click()
   await walk.selectOption('to:cinema')
   await todo.selectOption('movies')
-  await expect(page.getByRole('dialog', { name: 'Pick a movie' }).getByRole('button', { name: /His Girl Friday/ })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Pick a movie' }).getByRole('button', { name: /Prospect/ })).toBeVisible()
   await btn(page, 'Back to the lobby').click()
   await btn(page, 'Go home').click()
   await expect(btn(page, 'Go outside')).toBeVisible()

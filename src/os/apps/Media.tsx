@@ -3,7 +3,7 @@ import { STATIONS } from '../../core/audio'
 import { isFilm, parseEmbed, type Track } from '../../core/embeds'
 import { importFiles, pickFiles } from '../../core/files'
 import { canPause, isVisual, MediaSlot, play, playlist, skip, toggle } from '../../core/media'
-import { FILMS, findFilms, SHORTS, type Movie } from '../../core/movies'
+import { FILMS, findFilms, NEWER, SHORTS, type Movie } from '../../core/movies'
 import { notify, session, store } from '../../core/store'
 import { Glyph } from '../icons'
 import type { AppProps } from '../registry'
@@ -104,12 +104,13 @@ export function Movies() {
   return (
     <section className="movies">
       <form className="add-link" onSubmit={(e) => { e.preventDefault(); const w = String(new FormData(e.currentTarget).get('q')).trim(); if (w !== words) setFound(null); setWords(w) }}>
-        <input name="q" type="search" aria-label="Search free movies" placeholder="Search thousands of free movies" autoComplete="off" /><button className="btn primary">Search</button>
+        <input name="q" type="search" aria-label="Search free movies" placeholder="Search thousands of older free movies" autoComplete="off" /><button className="btn primary">Search</button>
       </form>
       {words && <><h3>{words} <button className="btn" onClick={() => setWords('')}>Clear search</button></h3>
-        {Array.isArray(found) && found.length ? <Posters list={found} /> : <p role="status" className="muted">{found === 'failed' ? "The movie search couldn't be reached. Try again in a moment." : found ? 'No free movie by that name. New releases are never free here; try an older title.' : 'Searching…'}</p>}</>}
-      <h3>Full movies</h3><Posters list={FILMS} />
+        {Array.isArray(found) && found.length ? <Posters list={found} /> : <p role="status" className="muted">{found === 'failed' ? "The movie search couldn't be reached. Try again in a moment." : found ? 'No free movie by that name. Search only covers older movies; the newer ones are listed below.' : 'Searching…'}</p>}</>}
+      <h3>Newer movies</h3><p className="muted">Put up free by the studios on YouTube. If one says it's unavailable, it isn't shown in your country.</p><Posters list={NEWER} />
       <h3>Short films</h3><Posters list={SHORTS} />
+      <h3>Old classics</h3><Posters list={FILMS} />
     </section>
   )
 }
