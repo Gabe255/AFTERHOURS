@@ -856,7 +856,7 @@ function decor(r: Raster, c: Ctx) {
 }
 
 /** Darken each object's outer pixels wherever something well behind it shows past the edge. */
-function outline(r: Raster, only = 0) {
+export function outline(r: Raster, only = 0) {
   const edge: number[] = []
   for (let i = RW; i < r.id.length - RW; i++) {
     if (!r.id[i] || (only && r.id[i] !== only) || r.surf[i] || r.glow[i]) continue

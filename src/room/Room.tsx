@@ -44,7 +44,7 @@ function clockFace(u: number, v: number, d: Date): RGB {
   return dist > 7.6 && (Math.abs(x) < 1 || Math.abs(y) < 1) ? [200, 110, 90] : [251, 233, 204]
 }
 const FISHES: [number, number, number, RGB][] = [[0, 5, 5, [255, 150, 90]], [14, 10, 3.6, [255, 214, 120]], [25, 7, 4.4, [240, 130, 170]]]
-function tank(u: number, v: number, t: number, fed: number): RGB {
+export function tank(u: number, v: number, t: number, fed: number): RGB {
   if (v > FISH.h - 3) return (u * 7 + v) % 5 ? [214, 178, 128] : [180, 140, 100]
   if (v === 0) return [190, 235, 240]
   for (const [off, y0, speed, c] of FISHES) {
@@ -61,14 +61,14 @@ function tank(u: number, v: number, t: number, fed: number): RGB {
   if (u % 11 === 7 && Math.floor(v + t * 6) % 13 === 0) return [220, 250, 255]
   return [40, 110 - v * 2, 160 - v * 2]
 }
-function lava(u: number, v: number, t: number): RGB {
+export function lava(u: number, v: number, t: number): RGB {
   let k = 0
   for (let i = 0; i < 3; i++) k += 2.4 / (1 + (u - 2.5 - Math.sin(t * 0.4 + i * 2)) ** 2 + (v - 8 - Math.sin(t * (0.22 + i * 0.07) + i * 2.1) * 7) ** 2)
   return k > 0.55 ? [255, 140, 120] : [150, 50, 140]
 }
 
 const FLAME: RGB[] = [[58, 26, 40], [176, 52, 40], [240, 112, 48], [255, 178, 84], [255, 236, 170]]
-function fire(u: number, v: number, t: number): RGB {
+export function fire(u: number, v: number, t: number): RGB {
   if (u % 5 === 0 || v === 0 || v === 12) return [106, 98, 132]
   const up = 12 - v
   const tall = 6 + Math.sin(u * 1.7 + t * 5) * 2.5 + Math.sin(u * 0.8 - t * 8.3) * 2.2

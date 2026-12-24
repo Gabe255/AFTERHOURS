@@ -203,32 +203,47 @@ test('furniture turns from the button in the room', async ({ page }) => {
   await expect.poll(size).toBe('52')
 })
 
-test('you can go out, visit places and come home', async ({ page }) => {
+test('you can go out, visit every shop and come home', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }) // walks become instant
   const errors = await enter(page)
   await btn(page, 'Go outside').click()
+  const title = page.locator('.city .wordmark')
   const walk = page.getByRole('combobox', { name: 'Walk to' })
-  await walk.selectOption({ label: "Pim's Bakery" })
-  await expect(page.locator('.city-game .game-hud')).toContainText('Market morning')
-  await page.keyboard.press('Escape')
-  await btn(page, 'Save and quit').click()
-  await walk.selectOption({ label: 'VANTA Arcade' })
-  await expect(page.getByRole('dialog', { name: 'VANTA Arcade' }).getByRole('button', { name: 'Skybound' })).toBeVisible()
-  await page.getByRole('dialog', { name: 'VANTA Arcade' }).getByRole('button', { name: 'Comet Post' }).click()
+  const todo = page.getByRole('combobox', { name: 'Things to do' })
+  await expect(title).toHaveText('Town')
+  // Find a building with the mouse and click it
+  const { width, height } = page.viewportSize()!
+  const label = page.locator('.room-label')
+  let hit = false
+  for (let x = 0.2; x < 0.85 && !hit; x += 0.04) for (let y = 0.35; y < 0.8 && !hit; y += 0.06) {
+    await page.mouse.move(width * x, height * y)
+    if ((await label.count()) && (await label.textContent()) === 'Go into the arcade') { await page.mouse.down(); await page.mouse.up(); hit = true }
+  }
+  expect(hit).toBe(true)
+  await expect(title).toHaveText('VANTA Arcade')
+  await todo.selectOption('game:comet')
   await expect(page.locator('.city-game .game-hud')).toContainText('Letters 0 of 6')
   await page.keyboard.press('Escape')
   await btn(page, 'Save and quit').click()
-  await btn(page, 'Back to the street').click()
-  await walk.selectOption({ label: 'The Slow Page' })
+  await btn(page, 'Turn right').click()
+  await todo.selectOption('say:shift:claw')
+  await expect(page.locator('.room-said')).toBeVisible()
+  for (const [place, name, act] of [['bakery', "Pim's Bakery", 'say:soft:pim'], ['noodles', 'Noodle Bar', 'say:check:bowl'], ['records', 'Late Bus Records', 'station:night-drive']]) {
+    await btn(page, 'Back to town').click()
+    await walk.selectOption(`to:${place}`)
+    await expect(title).toHaveText(name)
+    await todo.selectOption(act)
+    await expect(page.locator('.room-said')).toBeVisible()
+  }
+  await btn(page, 'Back to town').click()
+  await walk.selectOption('to:books')
+  await todo.selectOption({ index: 1 })
   await btn(page, 'Put it back').click()
-  await walk.selectOption({ label: 'Park bench' })
-  await page.getByRole('button', { name: /Stand up/ }).click()
-  await walk.selectOption({ label: 'Lookout' })
-  await page.getByRole('button', { name: /Back to the street/ }).click()
-  await page.keyboard.down('ArrowLeft')
-  await page.waitForTimeout(700)
-  await page.keyboard.up('ArrowLeft')
-  await expect(page.getByRole('button', { name: /Look at the city/ })).toHaveCount(0)
+  await btn(page, 'Back to town').click()
+  await walk.selectOption('to:cinema')
+  await todo.selectOption('movies')
+  await expect(page.getByRole('dialog', { name: 'Pick a movie' }).getByRole('button', { name: /His Girl Friday/ })).toBeVisible()
+  await btn(page, 'Back to the lobby').click()
   await btn(page, 'Go home').click()
   await expect(btn(page, 'Go outside')).toBeVisible()
   expect(errors).toEqual([])

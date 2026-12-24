@@ -78,13 +78,8 @@
   .room:has(.decorate) .room-stage { transform: translateY(-13dvh); }
 }
 
-.city { position: fixed; inset: 0; overflow: hidden; background: #14122e; font-family: var(--pixel); font-size: 17px; }
-.city > canvas { display: block; image-rendering: pixelated; touch-action: none; cursor: pointer; animation: arrive .5s; }
-.city .hud { flex-direction: column; align-items: center; pointer-events: none; } .city .hud-group { pointer-events: auto; }
-.city .city-act { background: #f2b56b; } .city .city-act button { height: auto; padding: 6px 20px 9px; color: #2a2250; font-size: 19px; } .city .city-act button:hover { background: #ffd08c; color: #2a2250; } .city-act small { display: block; font-size: 14px; }
-.city-said { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); max-width: min(440px, calc(100vw - 40px)); width: max-content; padding: 10px 18px 13px; background: #fff6e4; color: #2a2250; box-shadow: 0 5px 0 #2a225088; text-align: center; animation: arrive .15s; }
 .city-game { position: absolute; inset: 0; z-index: 8; }
-.arcade { position: absolute; inset: 0; z-index: 7; overflow: auto; display: grid; align-content: safe center; justify-items: center; gap: 24px; padding: 28px 20px; background: #1a1638f2; color: #fbe3c0; animation: arrive .2s; } .arcade h2 { font-size: 30px; color: #ff9ac8; }
-.arcade > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 210px)); justify-content: center; gap: 18px; width: min(760px, 100%); }
-.arcade > div button { padding: 12px 12px 14px; background: #3a2f78; box-shadow: 0 6px 0 #0e0b24; text-align: left; } .arcade > div button:hover, .arcade > div button:focus-visible { background: #5a48a8; } .arcade canvas { display: block; width: 100%; image-rendering: pixelated; } .arcade strong { display: block; margin-top: 10px; font-weight: 400; font-size: 19px; }
-.arcade-out { padding: 10px 18px 12px; background: #f2b56b; color: #2a2250; }
+.cinema { position: absolute; inset: 0; z-index: 8; overflow: auto; padding: 0 max(18px, calc(50vw - 540px)) 40px; background: #1c0f1c; color: #fbe3c0; font: 15px/1.45 var(--ui); animation: arrive .3s; --line: #6a3a4c; --sunk: #2c1826; }
+.cinema header { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; background: #1c0f1c; font-family: var(--pixel); font-size: 22px; } .cinema header button, .cinema .btn { padding: 7px 14px; background: #f2b56b; color: #2a1a24; font-size: 16px; }
+.cinema .screen { max-height: 66vh; margin: 0 auto 22px; box-shadow: 0 0 60px #ffb08a22; } .cinema input { height: 36px; padding: 0 11px; border: 1px solid var(--line); background: var(--sunk); color: inherit; min-width: 0; }
+.cinema .btn:disabled { opacity: .55; }
