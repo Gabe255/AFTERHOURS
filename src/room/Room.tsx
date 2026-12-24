@@ -457,7 +457,7 @@ const TIMES: [TimeMode, string][] = [['live', 'Real time'], ['cycle', 'Fast days
 const SNACKS = ['Cold noodles. Perfect.', 'Half a lemon and a mystery jar.', 'Strawberry milk!', 'Leftover pizza. Two slices.', 'Just the light. And a carrot.', 'Somebody saved you a dumpling.']
 const nextOf = <T,>(list: T[], now: T) => list[(list.indexOf(now) + 1) % list.length]
 
-function Book({ id, close }: { id: string; close: () => void }) {
+export function Book({ id, close }: { id: string; close: () => void }) {
   const [page, setPage] = useState(0)
   const book = BOOKS.find((b) => b.id === id) ?? BOOKS[0]
   const sides = [null, ...book.pages, ...(book.pages.length % 2 ? [] : [''])]
@@ -640,6 +640,18 @@ export function Room() {
     settle(now.turn + by, zoom)
   }
 
+  /** Open the door, then step out. */
+  const leave = () => {
+    if (busy.current) return
+    sfx('door')
+    const out = () => { set((r) => void (r.doorOpen = false)); session.set((s) => void (s.view = 'outside')) }
+    if (still()) return out()
+    busy.current = true
+    setLabel(null)
+    set((r) => void (r.doorOpen = true))
+    setTimeout(out, 520)
+  }
+
   /** A line of text above a piece of furniture. */
   const say = (id: string, z: number, text: string) => {
     const i = itemById(id)!
@@ -701,7 +713,7 @@ export function Room() {
         burst('bowl', 4, 4, 5, 14, CRUMB, 0xc98a5a, 'soft', true)
         return set((r) => { r.fedAt = Date.now(); if (!r.hidden.includes('cat')) r.catSpot = 4 })
       }
-      case 'door': sfx('door'); return set((r) => void (r.doorOpen = !r.doorOpen))
+      case 'door': return leave()
       case 'clock': sfx('chime'); return setSaid({ text: `It's ${clockText(new Date())}.`, x: innerWidth / 2, y: innerHeight * 0.25 })
       case 'photo': return void choosePhoto()
       case 'poster': sfx('page'); return set((r) => void (r.poster = (r.poster + 1) % POSTERS.length))
@@ -714,7 +726,7 @@ export function Room() {
 
   const hintFor = (it: Thing) =>
     it.action === 'curtains' ? (room.curtainsClosed ? 'Open the curtains' : 'Close the curtains')
-    : it.action === 'door' ? (room.doorOpen ? 'Close the door' : 'Open the door')
+    : it.action === 'door' ? 'Go outside'
     : it.id === 'stove' ? (room.lamps.stove === false ? 'Light the stove' : 'Put out the fire')
     : it.action?.startsWith('lamp:') ? `Turn ${room.lamps[it.id] === false ? 'on' : 'off'} the ${it.label.toLowerCase()}`
     : it.hint ?? it.label
@@ -847,6 +859,7 @@ export function Room() {
             <button onClick={() => act('computer')}>Computer</button>
             <button onClick={() => act('vanta')}>TV</button>
             <button onClick={() => act('go')}>Pixel Go</button>
+            <button onClick={() => act('door')}>Go outside</button>
             <select aria-label="Things to do" value="" onChange={(e) => act(e.target.value as Action)}>
               <option value="" disabled>Things to do</option>
               {thingsToDo(room).map((t) => <option key={t.id} value={t.action}>{hintFor(t)}</option>)}

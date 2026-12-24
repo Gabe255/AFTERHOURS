@@ -142,7 +142,7 @@ export interface Win {
   /** Size to go back to after a snap. */
   restore?: { w: number; h: number }
 }
-export type View = 'room' | 'computer' | 'vanta' | 'go'
+export type View = 'room' | 'computer' | 'vanta' | 'go' | 'outside'
 
 export const session = createStore({
   view: 'room' as View,

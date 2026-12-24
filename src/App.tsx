@@ -6,6 +6,7 @@ import { clockText, dateKey } from './core/time'
 import { matchWeather } from './core/weather'
 import { PixelGo } from './consoles/PixelGo'
 import { Vanta } from './consoles/Vanta'
+import { City } from './city/City'
 import { Horizon } from './os/Horizon'
 import { Room } from './room/Room'
 
@@ -37,6 +38,7 @@ function useReminders() {
 function useSound() {
   const { ambience, rain, lamps, hidden } = store.use((s) => s.room)
   const fire = lamps.stove !== false && !hidden.includes('stove') ? ambience.fire ?? 0.5 : 0
+  const out = session.use((s) => s.view === 'outside')
   const [ready, setReady] = useState(false)
   useEffect(() => {
     // On window, so a click on a play button has already chosen something by the time this runs.
@@ -52,10 +54,10 @@ function useSound() {
   }, [])
   useEffect(() => {
     if (!ready) return
-    setAmbience('rain', rain ? ambience.rain : 0)
-    setAmbience('hum', ambience.hum)
-    setAmbience('fire', fire)
-  }, [ready, rain, ambience, fire])
+    setAmbience('rain', rain ? Math.min(1, ambience.rain * (out ? 1.4 : 1)) : 0)
+    setAmbience('hum', out ? Math.max(0.3, ambience.hum) : ambience.hum)
+    setAmbience('fire', out ? 0 : fire)
+  }, [ready, rain, ambience, fire, out])
 }
 
 function useWeather() {
@@ -107,6 +109,7 @@ export function App() {
       {view === 'computer' && <Horizon />}
       {view === 'vanta' && <Vanta />}
       {view === 'go' && <PixelGo />}
+      {view === 'outside' && <City />}
       <MediaHost />
       <Toast />
       {!storageOk && <p className="storage-warning" role="alert">This browser is not letting AFTERHOURS save. Changes will be lost when you close the tab.</p>}
