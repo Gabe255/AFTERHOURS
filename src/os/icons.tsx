@@ -22,6 +22,8 @@ const ART: Record<string, string> = {
   skybound: 'uuuuuuuuuuuu|uppppppppppu|uppppppyyppu|upppppyyyypu|rrrrrrryyrrr|rrmmmmrrrrrr|rmmmmmmrrrrr|raakaaarmmmr|aaakkaammmmm|aaaakaaakkka|aaaaaaaakkaa|aaaaaaaaaaaa',
   biscuit: 'mmmmwwwwmmmm|mmmwwwwwwmmm|mmmssssssmmm|mdmoooooomdm|mdoooooooodm|mmoooywwywmm|mmooyywkywkm|mmmoyyyykymm|mmmobbbbbmmm|mmoobbbbbomm|aaaddaaddaaa|oooooooooooo',
   noodle: '............|..yyy.......|.yaaay..rrr.|.yyaay.rwwwr|...aayyyrwwr|rrrrrrrrrrrr|rwrrwrrwrrwr|rrrrrrrrrrrr|.rrrrrrrrrr.|.dddddddddd.|..dddddddd..|....dddd....',
+  bricks: 'kkkkkkkkkkkk|krrrkrrrkrrk|krrrkrrrkrrk|kkkkkkkkkkkk|kaakaaakaaak|kaakaaakaaak|kkkkkkkkkkkk|kkkkkkwwkkkk|kkkkkkwwkkkk|kkkkkkkkkkkk|kkkyyyyyyykk|kkkaaaaaaakk',
+  comet: 'kkkkkkkkkkkk|kkykkkkkwwwk|kkkkkkkwwwwk|kkkkkkwwnnwk|kkkkkwwwnnwk|kkkddwwwwwkk|kkddwwwwwkkk|kkkkawwwdkkk|kkaaakddddkk|kaayakkddkkk|kaaakkkkkykk|kkkkkkkkkkkk',
   blockshift: 'aaaarrrrbbbb|awwarwwrbwwb|aaaarrrrbbbb|aaaarrrrbbbb|..mmmmppppaa|..mwwmpwwpaw|..mmmmppppaa|..mmmmppppaa|rrrrbbbbmmmm|rwwrbwwbmwwm|rrrrbbbbmmmm|rrrrbbbbmmmm',
   folder: '............|.ooooo......|.oaaaao.....|.oaaaaooooo.|.oaaaaaaaao.|.yyyyyyyyyy.|.yaaaaaaaay.|.yaaaaaaaay.|.yaaaaaaaay.|.yaaaaaaaay.|.oooooooooo.|............',
   text: '..wwwwwww...|..wwwwwwss..|..wwwwwwsss.|..wuuuwwwww.|..wwwwwwwww.|..wuuuuuuww.|..wwwwwwwww.|..wuuuuuuww.|..wwwwwwwww.|..wuuuuwwww.|..wwwwwwwww.|............',

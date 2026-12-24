@@ -454,6 +454,8 @@ class RoomPainter {
 
 const TIMES: [TimeMode, string][] = [['live', 'Real time'], ['cycle', 'Fast days'], ['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']]
 
+const POCKETS = ['A bus ticket from last winter.', 'Three pens. One works.', 'Half a biscuit tin map.', 'Your keys! They were here all along.']
+const SKIES = ['Three moons of Jupiter, all in a row.', 'A satellite waves. Probably.', 'The rings are tilted tonight.', 'Just a window across town. Someone waves back.']
 const SNACKS = ['Cold noodles. Perfect.', 'Half a lemon and a mystery jar.', 'Strawberry milk!', 'Leftover pizza. Two slices.', 'Just the light. And a carrot.', 'Somebody saved you a dumpling.']
 const nextOf = <T,>(list: T[], now: T) => list[(list.indexOf(now) + 1) % list.length]
 
@@ -536,12 +538,15 @@ export function Room() {
     painter.current!.ghost = i && !room.hidden.includes(i.id) ? { id: i.id, place: placeOf(room, i), bad: false } : null
   }, [decorating, picked, room])
   useEffect(() => () => session.set((s) => void (s.picked = null)), [])
-  // A room arranged before the stove existed may have something standing there.
+  // A room arranged before these existed may have something standing there.
   useEffect(() => {
-    const i = itemById('stove')!
-    if (room.hidden.includes('stove') || !overlaps(room, i, placeOf(room, i))) return
-    const to = freePlace(room, i, placeOf(room, i))
-    store.set((s) => { if (to) s.room.place.stove = to; else s.room.hidden.push('stove') })
+    for (const id of ['stove', 'crate', 'backpack', 'telescope']) {
+      const { room } = store.get()
+      const i = itemById(id)!
+      if (room.hidden.includes(id) || room.place[id] || !overlaps(room, i, placeOf(room, i))) continue
+      const to = freePlace(room, i, placeOf(room, i))
+      store.set((s) => { if (to) s.room.place[id] = to; else s.room.hidden.push(id) })
+    }
   }, []) // once, on arrival
 
   const set = (f: (r: State['room']) => void) => store.set((s) => f(s.room))
@@ -715,6 +720,16 @@ export function Room() {
       }
       case 'door': return leave()
       case 'clock': sfx('chime'); return setSaid({ text: `It's ${clockText(new Date())}.`, x: innerWidth / 2, y: innerHeight * 0.25 })
+      case 'records': sfx('page'); skip(1); return say('crate', 24, `♪ ${session.get().track?.title ?? 'Something new'}`)
+      case 'backpack': sfx('soft'); return say('backpack', 26, POCKETS[Math.floor(Math.random() * POCKETS.length)])
+      case 'slippers': sfx('soft'); return say('slippers', 12, 'Warm toes.')
+      case 'telescope': sfx('switch'); return say('telescope', 44, SKIES[Math.floor(Math.random() * SKIES.length)])
+      case 'yarn': {
+        const at = catSpots(room).at(-1)!
+        say('yarn', 16, room.hidden.includes('cat') ? 'It rolls away.' : room.catSpot === at ? 'Bat, bat, bat.' : 'The cat is on its way.')
+        sfx('purr')
+        return set((r) => void (r.catSpot = at))
+      }
       case 'photo': return void choosePhoto()
       case 'poster': sfx('page'); return set((r) => void (r.poster = (r.poster + 1) % POSTERS.length))
       case 'curtains': sfx('switch'); return set((r) => void (r.curtainsClosed = !r.curtainsClosed))

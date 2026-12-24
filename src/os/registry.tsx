@@ -32,5 +32,7 @@ export const APPS: Record<AppId, AppInfo> = {
   biscuit: { name: 'Biscuit Run', about: 'Run, jump and bump biscuit tins as Pim, a red panda with a bakery to open.', w: 1000, h: 620, view: ({ front }) => <GameView game="biscuit" device="Horizon OS" active={front} />, game: true, flush: true },
   blockshift: { name: 'Blockshift', about: 'Slide whole rows and columns to line up colors. No clock, no rush.', w: 1000, h: 620, view: ({ front }) => <GameView game="blockshift" device="Horizon OS" active={front} />, game: true, flush: true },
   noodle: { name: 'Noodle', about: 'Grow the longest noodle in the bowl.', w: 1000, h: 620, view: ({ front }) => <GameView game="noodle" device="Horizon OS" active={front} />, game: true, flush: true },
+  bricks: { name: 'Brickglow', about: 'Bounce the light and break the wall.', w: 1000, h: 620, view: ({ front }) => <GameView game="bricks" device="Horizon OS" active={front} />, game: true, flush: true },
+  comet: { name: 'Comet Post', about: 'Deliver letters between planets.', w: 1000, h: 620, view: ({ front }) => <GameView game="comet" device="Horizon OS" active={front} />, game: true, flush: true },
 }
 export const SYSTEM: AppId[] = ['files', 'settings', 'store', 'bin']

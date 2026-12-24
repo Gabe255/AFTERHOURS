@@ -40,3 +40,5 @@
 
 /* On a phone held sideways the little screen has room for one big card at a time. */
 @media (max-height: 480px) { .go-home > div { grid-auto-columns: 62%; padding: 8px 14px; } .go-home header { padding-block: 4px; } .go-home > div button { padding: 6px; } .go-home > div button span { display: none; } }
+.game.bricks .game-help { top: 52%; bottom: auto; }
+@media (pointer: coarse) and (orientation: portrait) { .game .game-help { top: 84px; bottom: auto; } }

@@ -15,6 +15,8 @@ export const GAME_INFO: Record<GameId, { name: string; line: string }> = {
   skybound: { name: 'Skybound', line: 'Climb the floating islands before the sun goes down.' },
   biscuit: { name: 'Biscuit Run', line: 'Pim the red panda has a bakery to open. Run, bump the tins and mind the burnt buns.' },
   blockshift: { name: 'Blockshift', line: 'Slide rows and columns until the colors line up.' },
+  bricks: { name: 'Brickglow', line: 'Bounce the light, break the wall, catch what falls.' },
+  comet: { name: 'Comet Post', line: 'A tiny rocket, a bag of letters and a lot of rocks.' },
   noodle: { name: 'Noodle', line: 'Grow the longest noodle in the bowl without biting yourself.' },
 }
 export const ALL_GAMES = Object.keys(GAME_INFO) as GameId[]

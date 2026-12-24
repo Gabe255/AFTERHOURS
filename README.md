@@ -24,7 +24,7 @@ npm run e2e       # drives the built app in a browser (first: npx playwright ins
 - **Room:** drag to spin it, or use the side arrows or Q and E. Nearly everything reacts: water the plant, read a book, pet or feed the cat, open the door, put your own photo in the frame. Decorate has themes, patterns, your own colors and extra furniture, and lets you drag pieces around the room. Time follows your clock, or pick day, dusk, night or fast days.
 - **Outside:** the door leads to a street you can walk along, with a bakery, arcade, bookshop, noodle bar, record shop, park, cinema and a lookout over the city. It shares the room's time and weather.
 - **Horizon OS:** windows that drag, resize and snap (drag to an edge, or Ctrl+Alt+arrows), Start menu, taskbar, files, Recycle Bin, notifications, quick settings and themes. Apps: Wave, App Store, Files, Settings, Calculator, Notes, Calendar, Clock, Music, Video, Game Library, Room Designer.
-- **Games:** Skybound, a platformer with five islands; Biscuit Run, a run-and-bump platformer with four streets; Blockshift, a sliding block puzzle; and Noodle, a snake game. Keyboard, touch and controller all work.
+- **Games:** Skybound, a platformer with five islands; Biscuit Run, a run-and-bump platformer with four streets; Blockshift, a sliding block puzzle; Noodle, a snake game; Brickglow, a brick breaker with six walls; and Comet Post, a little mail rocket. Keyboard, touch and controller all work.
 
 ## Known limits
 

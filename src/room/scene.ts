@@ -28,7 +28,7 @@ export const WIN_R: Rect = { u0: 86, u1: 128, z0: 50, z1: 94 }
 
 export type Action =
   | 'computer' | 'vanta' | 'go' | 'curtains' | 'sleep' | 'guitar' | 'cat' | 'radio' | 'plant' | 'books' | 'chair' | 'cushion' | 'rug'
-  | 'fish' | 'teddy' | 'cactus' | 'fridge' | 'bowl' | 'door' | 'clock' | 'photo' | 'poster' | `lamp:${string}`
+  | 'fish' | 'teddy' | 'cactus' | 'fridge' | 'bowl' | 'door' | 'clock' | 'photo' | 'poster' | 'records' | 'backpack' | 'slippers' | 'yarn' | 'telescope' | `lamp:${string}`
 export interface Item {
   id: string
   label: string
@@ -92,7 +92,10 @@ export const ITEMS: Item[] = [
         top(u, v) {
           const d = Math.hypot((u - 38.5) / 39, (v - 36.5) / 37)
           if (d > 1) return -1
+          if (d > 0.965) return Math.floor(Math.atan2(v - 36.5, u - 38.5) * 40) % 2 ? lighten(rug, 0.5) : -1
           if (d > 0.93) return lighten(rug, 0.4)
+          if (d > 0.64 && d < 0.68 || d > 0.44 && d < 0.47) return (u + v) % 3 ? lighten(rug, 0.34) : lighten(rug, -0.2)
+          if (d < 0.36 && d > 0.2 && Math.cos(Math.atan2(v - 36.5, u - 38.5) * 8) > 0.55) return lighten(rug, -0.24)
           if (d > 0.84) return lighten(rug, -0.2)
           if (d > 0.78) return lighten(rug, 0.22)
           if (d < 0.2) return lighten(rug, 0.3)
@@ -177,6 +180,11 @@ export const ITEMS: Item[] = [
           return lighten(wood, -0.65)
         },
       })
+      // Game cases in the open middle, a controller left on top with its cable, speakers either side
+      for (let k = 0; k < 6; k++) r.box(20, 26 + k * 2, 5, 2, 2, 7 + (k % 2), [0xc9566f, 0x5f86d8, 0x6fc0a0, 0xf2b56b, 0x8a63b0, 0xe6dcc4][k], { edge: false, cast: false })
+      r.box(17, 34, 18, 5, 9, 2, { top: (u, v) => ((v === 2 && u === 2) || (v === 6 && u === 3) || (v === 7 && u === 1) ? 0xff8fa8 : 0x5a5484), left: 0x3c3860, right: 0x3c3860 }, { edge: false, cast: false })
+      r.box(20, 28, 18, 1, 6, 1, 0x1d1b30, { edge: false, cast: false })
+      for (const y of [1, 60]) r.box(9, y, 18, 5, 4, 12, { top: 0x4a4570, left: 0x2a2648, right: (u, v) => (Math.hypot(u - 1.5, v - 3) < 1.6 || Math.hypot(u - 1.5, v - 8) < 2 ? 0x8d86a8 : 0x2a2648) }, { edge: false, cast: false })
       // The console sits on top, beside the screen's foot.
       r.box(9, 50, 18, 11, 13, 5, { top: 0x343056, left: 0x2a2648, right: 0x232040 })
       r.box(20, 52, 20, 1, 8, 1, { right: 0xffffff }, { surf: SURF.vanta, glow: 1, edge: false })
@@ -209,6 +217,20 @@ export const ITEMS: Item[] = [
       r.box(43, 9, 34, 5, 3, 7, 0x2c2946)
       r.box(21, 8, 40, MONITOR.w + 4, 4, MONITOR.h + 4, { top: 0x3c3860, left: 0x1f1d34, right: 0x2a2744 })
       r.box(23, 11, 42, MONITOR.w, 1, MONITOR.h, { left: 0x101020 }, { surf: SURF.monitor, glow: 1, edge: false })
+      // Pens, a small succulent, speakers, a snack, a photo and notes stuck to the screen
+      r.cone(12, 9, 33, 2, 2.5, 5, 0x5f86d8, 0x2a2438, { cast: false })
+      for (const [x, y, c] of [[11, 8, 0xf2b56b], [13, 9, 0xe0708a], [12, 10, 0x6fc0a0]]) r.box(x, y, 38, 1, 1, 3, c, { edge: false, cast: false })
+      for (const x of [16, 73 - 4]) { if (x < 60) r.box(x, 8, 33, 4, 5, 10, { top: 0x4a4570, left: (u, v) => (Math.hypot(u - 1.5, v - 6) < 1.8 ? 0x8d86a8 : 0x2a2648), right: 0x232040 }, { edge: false, cast: false }) }
+      r.cone(68, 6, 33, 2, 2.5, 4, 0xe8dcc4, 0x4a3038, { cast: false })
+      for (const [dx, dy] of [[0, 0], [2, 1], [-2, 1], [0, 2]]) r.ball(68 + dx, 6 + dy, 38.5, 1.6, 1.6, 2, dx ? 0x5f9c70 : 0x8fcf90, { cast: false })
+      r.box(24, 12, 69, 5, 1, 5, { left: (_, v) => (v === 1 || v === 3 ? 0xc9a050 : 0xffe080) }, { edge: false, cast: false })
+      r.box(64, 12, 68, 4, 1, 5, { left: (_, v) => (v === 2 ? 0xb85a78 : 0xff9ab0) }, { edge: false, cast: false })
+      r.cone(62, 14, 33, 3.5, 4.5, 2, 0xe8dcc4, 0xd89a50, { cast: false })
+      r.box(60, 13, 35, 2, 2, 1, 0xf0c070, { edge: false, cast: false })
+      r.box(63, 14, 35, 2, 2, 1, 0xe0a050, { edge: false, cast: false })
+      // Headphones on their hook, and cables tidied as well as they ever are
+      r.box(72, 20, 22, 1, 7, 9, { right: (u, v) => { const d = Math.hypot(u - 3, v - 3); return (d > 2.4 && d < 3.9 && v < 5) || (v > 4 && (u < 2 || u > 4)) ? 0x2c2946 : -1 } }, { edge: false, cast: false })
+      r.box(24, 3, 1, 22, 1, 20, { left: (u, v) => (v === Math.round(16 - Math.sin((u / 22) * 3) * 5) || v === Math.round(10 + Math.sin((u / 22) * 3.1) * 6) ? 0x1a182c : -1) }, { edge: false, cast: false })
       // Mug and a stack of notes
       r.cone(14, 26, 33, 3, 3, 6, 0xe8dcc4, 0x4a2c34, { cast: false })
       r.box(3, 20, 33, 8, 8, 2, 0xe6e0ee)
@@ -249,7 +271,15 @@ export const ITEMS: Item[] = [
       r.box(24, 0, 11, 7, 52, 11, { top: lighten(bed, 0.42), left: lighten(bed, 0.3), right: lighten(bed, 0.2) })
       r.ball(14, 14, 23, 8, 11, 5, 0xf3ecf6)
       r.ball(14, 37, 23, 8, 11, 5, 0xf3ecf6)
-      r.ball(20, 26, 25, 5, 8, 6, 0xc9768f)
+      r.ball(20, 26, 25, 5, 8, 6, (u, v) => ((u + v) % 40 < 6 ? 0xf0b0c0 : 0xc9768f))
+      // A knitted throw over the foot, a rabbit, and a notebook somebody fell asleep on
+      r.box(66, 0, 21, 12, 53, 1, { top: (u, v) => (v % 6 < 2 ? 0xf6e4c4 : u % 4 === 0 ? 0xb85a50 : 0xd87860) }, { edge: false, cast: false })
+      r.box(66, 52, 9, 12, 1, 13, { left: (u, v) => (v > 10 ? (u % 2 ? 0xf6e4c4 : -1) : u % 4 === 0 ? 0xb85a50 : v % 6 < 2 ? 0xf6e4c4 : 0xd87860) }, { edge: false, cast: false })
+      r.ball(13, 25, 29, 3, 3, 3.5, 0xf0e4d8, { cast: false })
+      r.ball(14, 25, 34, 2.6, 2.6, 2.6, 0xf0e4d8, { cast: false })
+      for (const y of [24, 27]) r.ball(13, y, 38.5, 1, 1, 3, 0xe0c0c0, { cast: false })
+      r.box(42, 34, 21, 10, 8, 1, { top: (u, v) => (u === 4 ? 0xb9a890 : v % 2 && u % 5 && v < 6 ? 0x9a94b8 : 0xfbf3e6) }, { edge: false, cast: false })
+      r.box(53, 37, 21, 1, 5, 1, 0xf2b56b, { edge: false, cast: false })
     },
   },
   {
@@ -257,6 +287,10 @@ export const ITEMS: Item[] = [
     build(r, { wood, room }) {
       r.box(1, 0, 0, 18, 18, 22, { ...wooden(wood), side: grain(lighten(wood, -0.2)), right: (u, v) => (v === 10 || v === 0 ? lighten(wood, -0.45) : Math.abs(u - 9) < 2 && v % 10 === 5 ? 0xf2c46b : grain(lighten(wood, -0.1))(u, v)) })
       r.cone(9, 9, 22, 3, 2, 6, 0x8fa8e0)
+      r.box(12, 2, 22, 5, 4, 4, { top: 0x4a4570, left: 0x2a2648, right: (u, v) => (v > 0 && v < 3 && u !== 1 ? 0xff7a6a : 0x2a2648) }, { edge: false, cast: false })
+      r.box(11, 12, 22, 7, 5, 1, 0x3f7a6c, { edge: false, cast: false })
+      r.box(12, 12, 23, 6, 5, 1, 0xe0a050, { edge: false, cast: false })
+      r.cone(4, 14, 22, 1.5, 1.8, 4, 0xbcd8e8, 0xe4f4fa, { cast: false })
       lampShade(r, 9, 9, 28, 1.5, room.lamps.nightstand)
     },
   },
@@ -265,6 +299,12 @@ export const ITEMS: Item[] = [
     build(r, { wood }) {
       for (const [x, y] of [[2, 2], [29, 2], [2, 23], [29, 23]]) r.box(x, y, 1, 3, 3, 11, lighten(wood, -0.3))
       r.box(0, 0, 12, 34, 28, 3, wooden(wood))
+      // Magazines on the shelf below, a plate of cookies and a pencil
+      r.box(3, 3, 4, 28, 22, 1, lighten(wood, -0.2), { edge: false, cast: false })
+      r.box(8, 12, 5, 12, 10, 2, { top: (_, v) => (v < 3 ? 0xf2b56b : 0xc9566f), left: 0xe6dcc4, right: 0xe6dcc4 }, { edge: false, cast: false })
+      r.cone(28, 22, 15, 4, 4.5, 1, 0xe8e0ee, 0xf6f0f8, { cast: false })
+      for (const [x, y] of [[27, 21], [30, 23], [27, 24]]) r.cone(x, y, 16, 1.6, 1.6, 1, 0xa85a30, 0xd89050, { cast: false })
+      r.box(5, 3, 15, 8, 1, 1, 0xffd070, { edge: false, cast: false })
       // Pixel Go lying face up
       r.box(5, 8, 15, 24, 13, 2, {
         top(u, v) {
@@ -306,6 +346,7 @@ export const ITEMS: Item[] = [
         },
       }, { edge: false, cast: false })
       r.shadow(6, 6, 28, 28, 6)
+      r.box(9, 22, 7, 9, 7, 1, { top: (u, v) => (u === 4 ? 0xa89878 : v % 2 && u % 4 ? 0xb0a898 : 0xfbf3e6) }, { edge: false, cast: false })
     },
   },
   {
@@ -398,6 +439,63 @@ export const ITEMS: Item[] = [
     },
   },
   {
+    id: 'crate', label: 'Crate of records', action: 'records', hint: 'Flip through the records', w: 20, d: 14, x: 152, y: 104, optional: true,
+    build(r, { wood }) {
+      const slats = (u: number, v: number) => (v % 5 === 4 ? lighten(wood, -0.55) : u < 2 || u > 17 ? lighten(wood, -0.12) : lighten(wood, 0.16))
+      r.box(0, 0, 0, 20, 14, 12, { top: lighten(wood, -0.6), left: slats, right: slats })
+      for (let k = 0; k < 8; k++) r.box(2 + k * 2, 2, 3, 2, 10, 13 + (k % 3), { top: 0xf0e4d0, left: 0xe0d0b8, right: (u, v) => (Math.hypot(u - 5, v - 5) < 3 ? 0x241c44 : [0xc9566f, 0xf2b56b, 0x5f86d8, 0x6fc0a0][k % 4]), side: [0x8a63b0, 0xe0708a, 0x3f7a6c, 0xe6dcc4][k % 4] }, { edge: false, cast: false })
+    },
+  },
+  {
+    id: 'backpack', label: 'Backpack', action: 'backpack', hint: 'Look in the backpack', w: 14, d: 12, x: 160, y: 40, optional: true,
+    build(r) {
+      const c = 0xd0823c
+      r.ball(7, 5, 9, 6.5, 4.5, 10, (u) => (Math.abs(u) < 3 ? 0x9c5a2c : c))
+      r.ball(7, 9, 6, 5, 2.5, 5, lighten(c, 0.14))
+      r.box(4, 11, 8, 6, 1, 1, 0x5a3428, { edge: false, cast: false })
+      r.box(9, 11, 3, 2, 1, 3, 0x6fc0a0, { edge: false, cast: false })
+      r.shadow(2, 2, 10, 8, 16)
+    },
+  },
+  {
+    id: 'telescope', label: 'Telescope', action: 'telescope', hint: 'Look at the sky', w: 18, d: 18, x: 24, y: 152, optional: true,
+    build(r, { wood }) {
+      const leg = lighten(wood, -0.1)
+      for (let z = 0; z < 26; z++) {
+        const k = 1 - z / 26
+        for (const [x, y] of [[-7, -5], [7, -5], [0, 7]]) r.box(Math.round(8 + x * k), Math.round(8 + y * k), z, 2, 2, 1, leg, { edge: false, cast: false })
+      }
+      r.ball(9, 9, 27, 2.5, 2.5, 2.5, 0x4a4570, { cast: false })
+      // The tube leans up toward the window
+      for (let i = 0; i < 20; i++) r.ball(17 - i, 9, 25 + i * 0.5, 2.6, 2.6, 2.6, i > 16 ? 0xf2c46b : i < 2 ? 0x2a2648 : 0x5f86a8, { cast: false })
+      r.shadow(5, 5, 8, 8, 30)
+    },
+  },
+  {
+    id: 'slippers', label: 'Slippers', action: 'slippers', hint: 'Try them on', w: 12, d: 14, x: 87, y: 112, flat: true, optional: true,
+    build(r) {
+      for (const [x, y] of [[0, 1], [6, 0]]) {
+        r.box(x, y, 1, 4, 10, 2, { top: (_, v) => (v > 5 ? 0xe89ab0 : 0xf6e4d8), left: 0xb8607f, right: 0xb8607f }, { edge: false, cast: false })
+        r.ball(x + 2, y + 8, 3.5, 2.4, 2.6, 2, 0xe89ab0, { cast: false })
+      }
+    },
+  },
+  {
+    id: 'yarn', label: 'Ball of yarn', action: 'yarn', hint: 'Roll it to the cat', w: 14, d: 10, x: 50, y: 66, flat: true, optional: true,
+    build(r) {
+      r.ball(5, 5, 3.5, 3.5, 3.5, 3.5, (u, v) => ((u + v * 2 + 400) % 24 < 8 ? 0xffb0a0 : 0xe8705c), { cast: false })
+      r.box(8, 5, 0, 6, 5, 1, { top: (u, v) => (v === Math.round(2 + Math.sin(u * 1.3) * 2) ? 0xe8705c : -1) }, { edge: false, cast: false })
+    },
+  },
+  {
+    id: 'comics', label: 'Comics', w: 22, d: 20, x: 30, y: 50, flat: true, optional: true,
+    build(r) {
+      const page = (a: Color, b: Color) => (u: number, v: number) => (u === 0 || v === 0 || u === 9 || v === 11 ? 0xf6ecd6 : v < 4 ? a : (u + v) % 5 === 0 ? 0xffe2a0 : b)
+      r.box(1, 2, 0, 10, 12, 1, { top: page(0xffd070, 0x5f86d8), left: 0xd8ccb8, right: 0xd8ccb8 }, { edge: false, cast: false })
+      r.box(9, 7, 1, 10, 12, 1, { top: page(0xff8a7a, 0x6fc0a0), left: 0xd8ccb8, right: 0xd8ccb8 }, { edge: false, cast: false })
+    },
+  },
+  {
     id: 'fishtank', label: 'Fish tank', action: 'fish', hint: 'Feed the fish', w: 36, d: 16, x: 134, y: 112, optional: true, extra: true,
     build(r, { wood }) {
       r.box(0, 0, 0, 36, 16, 20, wooden(wood))
@@ -474,7 +572,7 @@ export function spot(room: RoomState, id: string, dx: number, dy: number) {
 }
 
 // The cat's favorite places, as (piece, dx, dy, height). The first is its own spot on the floor.
-const CAT_SPOTS: [string, number, number, number][] = [['', 0, 0, 0], ['bed', 52, 18, 21], ['beanbag', 11, 12, 7], ['rug', 6, 28, 1], ['bowl', -14, -3, 0], ['stove', 3, 22, 0]]
+const CAT_SPOTS: [string, number, number, number][] = [['', 0, 0, 0], ['bed', 52, 18, 21], ['beanbag', 11, 12, 7], ['rug', 6, 28, 1], ['bowl', -14, -3, 0], ['stove', 3, 22, 0], ['yarn', 12, -4, 0]]
 export function catSpots(room: RoomState) { return CAT_SPOTS.flatMap(([on], i) => (!on || !room.hidden.includes(on) ? [i] : [])) }
 function catPlace(room: RoomState) {
   const [on, dx, dy] = CAT_SPOTS[room.catSpot] ?? CAT_SPOTS[0]
@@ -564,8 +662,10 @@ function shell(r: Raster, c: Ctx) {
   const paper = (r0: Rect | null, wall: Color) => (u: number, v: number) => {
     const z = WALL - 1 - v
     if (r0 && u >= r0.u0 && u < r0.u1 && z >= r0.z0 && z < r0.z1) return -1
-    if (z < 6) return z === 5 ? lighten(brick, 0.22) : brick
-    if (z > WALL - 9) return z === WALL - 9 ? lighten(brick, -0.45) : brick
+    if (z < 7) return z === 6 ? lighten(brick, 0.3) : z === 4 ? lighten(brick, -0.25) : z === 0 ? lighten(brick, -0.4) : brick
+    if (z > WALL - 9) return z === WALL - 9 ? lighten(brick, -0.45) : z === WALL - 7 ? lighten(brick, 0.2) : z < WALL - 3 && u % 6 < 3 ? lighten(brick, -0.16) : brick
+    if (z === WALL - 10) return lighten(wall, -0.3) // shade under the crown
+    if (z === 7) return lighten(wall, -0.22)
     return printed(wall, u, v)
   }
   const boards = (u: number, v: number): Color => {
@@ -585,7 +685,12 @@ function shell(r: Raster, c: Ctx) {
     const base = lighten(floor, tone * 0.2 - 0.08)
     if (v % 14 === 0) return lighten(floor, -0.38)
     if (Math.floor((u + 1 + rnd(row, 1) * 60) / 48) !== seg) return lighten(floor, -0.38)
-    return rnd(v, Math.floor(u / 15), seg) > 0.9 ? lighten(base, -0.12) : base
+    const [mu, mv] = [u + rnd(row, 1) * 60 - seg * 48, v % 14]
+    if ((mv === 3 || mv === 11) && (mu > 3 && mu < 4.99 || mu > 44 && mu < 45.99)) return lighten(floor, -0.45) // nails
+    const knot = Math.hypot(mu - 10 - rnd(row, seg, 6) * 28, (mv - 7) * 1.7)
+    if (rnd(row, seg, 7) > 0.6 && knot < 4.2) return lighten(base, knot < 1.6 ? -0.4 : knot > 3 ? -0.18 : -0.06)
+    if (mv === 1) return lighten(base, 0.1)
+    return rnd(v, Math.floor(u / 15), seg) > 0.86 ? lighten(base, -0.12) : base
   }
   r.current = 0
   r.box(0, 0, -9, N, N, 9, { top: boards, left: (u, v) => (v < 2 ? lighten(floor, 0.1) : v === 2 ? 0x1a1630 : 0x2c2750), right: (u, v) => (v < 2 ? lighten(floor, -0.05) : v === 2 ? 0x15122a : 0x231f42) }, { edge: false, cast: false })
@@ -615,6 +720,16 @@ function shell(r: Raster, c: Ctx) {
         : (u === 0 || u === w - 1 ? lighten(wd, -0.4) : (u > 5 && u < 16 || u > 19 && u < 30) && (v > 7 && v < 30 || v > 38 && v < 66) ? lighten(wd, v === 8 || v === 39 ? -0.4 : -0.16) : u > 29 && u < 33 && v > 36 && v < 40 ? 0xf2c46b : grain(wd, 1)(u, v)),
     }, { ...o, glow: c.room.doorOpen ? 0.9 : 0 })
     if (c.room.doorOpen) r.box(N - w + 6, y - 1, 0, w - 7, 2, h, { top: wd, left: grain(wd, 1), right: wd }, { edge: false, cast: false })
+    r.current = 0
+    // Light switch, coat hooks with a coat and scarf, and a doormat
+    r.box(N - 1, y + w + 8, 42, 1, 5, 7, { side: (u, v) => (u === 2 && v > 1 && v < 5 ? 0xb8a898 : 0xf0e4d0) }, o)
+    r.box(N - 2, 112, 56, 2, 34, 4, { top: lighten(wd, 0.2), side: grain(wd), left: wd, right: wd }, o)
+    for (const k of [117, 128, 139]) r.box(N - 4, k, 55, 2, 2, 2, 0xf2c46b, o)
+    r.box(N - 5, 113, 22, 3, 13, 34, { top: 0x3f5a7c, left: 0x34486a, right: 0x34486a, side: (u, v) => { const inn = 2 - Math.min(2, v / 5); return u < inn || u > 12 - inn ? -1 : u === 6 ? 0x2a3854 : (u === 8 && v % 7 === 4) ? 0xf2c46b : v > 18 && v < 24 && (u < 5 || u > 8) ? 0x34486a : 0x4a6a90 } }, o)
+    r.box(N - 4, 136, 24, 2, 6, 31, { top: 0xc8504c, side: (u, v) => (v > 28 ? (u % 2 ? 0xf6e4c4 : -1) : Math.floor(v / 4) % 3 === 2 ? 0xf6e4c4 : 0xc8504c) }, o)
+    r.box(N - 22, y + 3, 0, 18, w - 6, 1, { top: (u, v) => (u < 1 || u > 16 || v < 1 || v > w - 8 ? 0x5a4030 : (u + v) % 4 === 0 ? 0x8a6a4a : 0xa8845c) }, o)
+    // Framed pictures below the clock
+    for (const [py, pz, k] of [[152, 60, 0], [152, 38, 1]]) r.box(N - 1, py, pz, 1, 16, 18, { side: (u, v) => (u < 1 || v < 1 || u > 14 || v > 16 ? 0x5a3428 : u < 3 || v < 3 || u > 12 || v > 14 ? 0xf6ecd6 : k ? (Math.hypot(u - 7.5, v - 8) < 3.4 ? 0xe0708a : 0x8fc0b0) : v > 6 + Math.abs(u - 7) ? 0x4f7a6c : 0xf2b56b) }, o)
     r.current = ID_CLOCK
     r.box(N - 2, 118, 70, 2, 21, 21, { side: (u, v) => (Math.hypot(u - 10, v - 10) < 10.6 ? 0xffffff : -1) }, { ...o, surf: SURF.clock, glow: 0.35 })
   }
@@ -623,7 +738,26 @@ function shell(r: Raster, c: Ctx) {
     r.box(58, N - 2, 50, PHOTO.w + 6, 2, PHOTO.h + 6, { top: lighten(c.wood, 0.2), back: lighten(c.wood, 0.05), left: c.wood, right: c.wood, side: c.wood }, o)
     r.box(61, N - 3, 53, PHOTO.w, 1, PHOTO.h, { back: 0xffffff }, { ...o, surf: SURF.photo, glow: 0.45 })
     r.current = 0
-    for (const [x, z, col] of [[126, 78, 0xd8a0a8], [136, 72, 0xe0b060], [128, 66, 0xc8c0d8], [140, 84, 0x8fc0b0]]) r.box(x, N - 1, z, 7, 1, 7, { back: (_, v) => (v === 2 || v === 4 ? lighten(col, -0.25) : col) }, o)
+    // Cork board with notes, a ticket, a photo and a bit of string
+    r.box(116, N - 2, 58, 48, 2, 34, { top: c.wood, left: c.wood, right: c.wood, back(u, v) {
+      if (u < 2 || v < 2 || u > 45 || v > 31) return c.wood
+      for (const [x, y, pw, ph, col, lines] of [[4, 5, 9, 10, 0xffe080, 1], [16, 4, 12, 9, 0xf6ecd6, 1], [31, 6, 11, 13, 0xfbf3e6, 0], [6, 19, 12, 9, 0xff9ab0, 1], [21, 17, 8, 12, 0x9ad4c4, 1], [32, 22, 11, 6, 0xf2b56b, 0]]) {
+        if (u < x || v < y || u >= x + pw || v >= y + ph) continue
+        if (v === y && Math.abs(u - x - pw / 2) < 1.1) return 0xd83c50
+        if (col === 0xfbf3e6) return u > x && u < x + pw - 1 && v > y && v < y + ph - 3 ? (v > y + 6 ? 0x4f7a6c : 0x8fb8e0) : col
+        return lines && (v - y) % 3 === 2 && u > x && u < x + pw - 2 ? lighten(col, -0.3) : col
+      }
+      return rnd(u, v, 31) > 0.7 ? 0xb88858 : 0xc89868
+    } }, o)
+    // A floating shelf with trailing ivy, jars and little treasures
+    r.box(8, N - 9, 66, 42, 9, 3, { ...wooden(c.wood), back: grain(lighten(c.wood, 0.1)) }, { edge: false })
+    r.box(11, N - 7, 69, 7, 6, 6, 0xe8dcc4, o)
+    for (const [ix, iz, q] of [[14, 77, 4], [11, 75, 3], [18, 76, 3], [9, 70, 2.4], [8, 64, 2.2], [10, 58, 2], [8, 53, 1.8]]) leaf(r, ix, N - 6, iz, q, 0x5f9c70)
+    for (const [bx, bh, bc] of [[22, 11, 0xc9566f], [25, 9, 0x5f86d8], [28, 12, 0xe6dcc4]]) r.box(bx, N - 8, 69, 3, 6, bh, bc, o)
+    r.cone(36, N - 5, 69, 3, 3, 7, 0xbcd8e8, 0xe8f4fa, { cast: false })
+    r.ball(36, N - 5, 72, 2, 2, 2.4, 0xf2b56b, { cast: false })
+    r.cone(44, N - 5, 69, 2, 2, 5, 0xf0e4d8, 0xfff0c4, { cast: false })
+    r.box(44, N - 5, 74, 1, 1, 2, 0xffd070, { ...o, glow: 1 })
   }
 
   // Windows: the live view sits behind the frame.
@@ -660,6 +794,14 @@ function shell(r: Raster, c: Ctx) {
     const [z0, h] = [win.z0 - 6, win.z1 - win.z0 + 9]
     curtain(left, win.u0 - 5, each, z0, h)
     curtain(left, win.u1 + 5 - each, each, z0, h)
+    // Ties, and small things on the sills
+    if (!shut) for (const at of [win.u0 - 5, win.u1 + 5 - each]) left ? r.box(4, at, win.z0 + 14, 1, each, 3, { right: 0xf2c46b }, { edge: false, cast: false }) : r.box(at, 4, win.z0 + 14, each, 1, 3, { left: 0xf2c46b }, { edge: false, cast: false })
+    if (left && !shut) {
+      r.cone(3, win.u0 + 17, win.z0, 2, 2.6, 5, 0xc97a5c, 0x4a3038, { cast: false })
+      for (const [dy, dz] of [[0, 9], [-2, 7], [2, 7.5]]) r.ball(3, win.u0 + 17 + dy, win.z0 + dz, 1.8, 1.8, 2.4, 0x6fb07c, { cast: false })
+      r.cone(3, win.u0 + 38, win.z0, 1.8, 1.8, 5, 0xf6ecd6, 0xfff4dc, { cast: false })
+      r.box(3, win.u0 + 38, win.z0 + 5, 1, 1, 2, 0xffc060, { edge: false, cast: false, glow: 1 })
+    }
     if (left) r.box(2, win.u0 - 9, win.z1 + 3, 2, w + 18, 2, 0xb06a3c, { edge: false, cast: false })
     else r.box(win.u0 - 7, 2, win.z1 + 3, w + 14, 2, 2, 0xb06a3c, { edge: false, cast: false })
   }
@@ -697,6 +839,8 @@ function decor(r: Raster, c: Ctx) {
       },
     }, { edge: false, cast: false })
   }
+  if (!c.room.hidden.includes('posters')) for (const [y, z, k] of [[66, 66, 0], [76, 73, 1]]) // two record sleeves
+    r.box(0, y, z, 1, 12, 12, { right: (u, v) => (u < 1 || v < 1 || u > 10 || v > 10 ? 0xf0e4d0 : k ? (Math.hypot(u - 5.5, v - 5.5) < 3 ? 0xf2b56b : 0x3f4a94) : (u + v) % 6 < 3 ? 0xe0708a : 0x6fc0a0) }, { edge: false, cast: false })
   if (!c.room.hidden.includes('pennant'))
     r.box(0, 30, 63, 1, 36, 15, {
       right: (u, v) => (Math.abs(v - 7) < (u / 36) * 7.5 ? (u > 32 ? 0xf6dcc0 : (u + v) % 9 === 0 ? 0xf2c46b : 0xb4584e) : -1),
